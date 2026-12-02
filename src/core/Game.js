@@ -11,10 +11,14 @@ import { GiantHen } from '../entities/GiantHen.js';
 import { HayObstacles } from '../entities/HayObstacles.js';
 import { HayRampManager } from '../entities/HayRamp.js';
 import { HerdManager } from '../entities/Herd.js';
+import { FeatherManager } from '../entities/Feather.js';
 import { PlayerController } from '../systems/PlayerController.js';
 import { ChaseSystem } from '../systems/ChaseSystem.js';
+import { ComboSystem } from '../systems/ComboSystem.js';
+import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
+import { HUD } from '../ui/HUD.js';
 import { TOURS } from '../data/tours.js';
 import { SKINS } from '../data/skins.js';
 
@@ -51,11 +55,19 @@ export class Game {
     this.obstacles = null;
     this.ramps = null;
     this.herds = null;
+    this.feathers = null;
     this.player = null;
     this.chase = null;
+    this.combo = null;
+    this.score = null;
     this.cameraRig = null;
+    this.hud = null;
     this.input = null;
     this.loop = null;
+
+    this.bestScore = 0;
+    this.goldenEggs = 5;
+    this.sledCharges = 3;
 
     this._nextTestSpawnZ = -26;
     this._testSpawnIdx = 0;
@@ -97,6 +109,8 @@ export class Game {
 
     this.player = new PlayerController(this.bus);
     this.chase = new ChaseSystem();
+    this.combo = new ComboSystem(this.bus);
+    this.score = new ScoreSystem();
 
     this.chick = new Chick('pip');
     this.chick.init();
@@ -115,6 +129,15 @@ export class Game {
     this.herds = new HerdManager(this.scene);
     this.herds.init();
 
+    this.feathers = new FeatherManager(this.scene);
+    this.feathers.init();
+
+    this.hud = new HUD(this.uiRoot, this.i18n, {
+      onPause: () => {},
+      onSled: () => {},
+    });
+    this.hud.init();
+
     this.input = new Input(this.bus, this.canvas);
     this.input.init();
 
@@ -126,13 +149,23 @@ export class Game {
       }
     });
 
-    this.bus.on('player:edge_bump', () => {
-      this.cameraRig.shake(0.12, 0.14);
-    });
+    this.bus.on('player:edge_bump', () => this.cameraRig.shake(0.12, 0.14));
 
     this.bus.on('hen:stomp', ({ dangerRatio }) => {
-      const strength = 0.04 + dangerRatio * 0.09;
-      this.cameraRig.shake(strength, 0.12);
+      this.cameraRig.shake(0.04 + dangerRatio * 0.09, 0.12);
+    });
+
+    this.bus.on('combo:tier', ({ multiplier }) => {
+      this.cameraRig.pulseFov(4.5);
+      this.hud.showToast(
+        `${this.i18n.t('hud.combo', { mult: multiplier.toFixed(multiplier % 1 === 0 ? 0 : 2) })}!`,
+        true
+      );
+    });
+
+    this.bus.on('player:near_miss', () => {
+      const pts = this.score.addNearMiss(false);
+      this.hud.showToast(this.i18n.t('hud.near_miss', { bonus: pts }), false);
     });
 
     this.bus.on('world:shift', (deltaZ) => {
@@ -141,6 +174,7 @@ export class Game {
       this.obstacles.shiftZ(deltaZ);
       this.ramps.shiftZ(deltaZ);
       this.herds.shiftZ(deltaZ);
+      this.feathers.shiftZ(deltaZ);
       this._nextTestSpawnZ += deltaZ;
     });
 
@@ -171,16 +205,22 @@ export class Game {
     this._clearOverlay();
     this.player.reset();
     this.chase.reset();
+    this.combo.reset();
+    this.score.reset(1);
     this.chick.reset();
     this.giantHen.reset();
     this.obstacles.reset();
     this.ramps.reset();
     this.herds.reset();
+    this.feathers.reset();
     this.world.reset();
     this.cameraRig.snapTo(0);
     this._nextTestSpawnZ = -26;
     this._testSpawnIdx = 0;
     this._lastCollisionLabel = 'none';
+    // Spawn an immediate starter line of feathers right ahead in center lane!
+    this.feathers.spawnLine(1, -6, 9, 0.9, 2.0, true);
+    this.hud.setVisible(true);
     if (!this.state.is(GameState.RUNNING)) {
       this.state.transition(GameState.RUNNING);
     }
@@ -190,9 +230,7 @@ export class Game {
     let height = 0;
     let onHerd = false;
     const rampH = this.ramps.getHeightAt(x, z);
-    if (rampH !== null && rampH > height) {
-      height = rampH;
-    }
+    if (rampH !== null && rampH > height) height = rampH;
     const herdH = this.herds.getTopHeightAt(x, z, y);
     if (herdH !== null && herdH >= height) {
       height = herdH;
@@ -225,6 +263,10 @@ export class Game {
 
   _showGameOverOverlay(cause) {
     this._clearOverlay();
+    this.hud.setVisible(false);
+    if (this.score.displayScore > this.bestScore) {
+      this.bestScore = this.score.displayScore;
+    }
     const wrap = document.createElement('div');
     wrap.className = 'overlay-backdrop';
 
@@ -232,15 +274,15 @@ export class Game {
     card.className = 'modal-card';
 
     const h2 = document.createElement('h2');
-    h2.textContent = this.i18n.t('revive.title');
+    h2.textContent = this.i18n.t('gameover.title');
 
     const causeP = document.createElement('p');
     causeP.textContent = this.i18n.t(
       cause === 'crash' ? 'gameover.cause_crash' : 'gameover.cause_stumble'
     );
 
-    const distP = document.createElement('p');
-    distP.textContent = `${this.i18n.t('gameover.distance')}: ${Math.floor(this.player.distance)} m`;
+    const statsP = document.createElement('p');
+    statsP.textContent = `${this.i18n.t('gameover.score')}: ${this.i18n.formatNumber(this.score.displayScore)} | ${this.i18n.t('gameover.feathers')}: ${this.score.feathersCollected} | ${this.i18n.t('gameover.best_combo')}: ×${this.combo.bestMultiplier}`;
 
     const row = document.createElement('div');
     row.className = 'btn-row';
@@ -250,7 +292,7 @@ export class Game {
     retryBtn.addEventListener('click', () => this.startRun());
     row.appendChild(retryBtn);
 
-    card.append(h2, causeP, distP, row);
+    card.append(h2, causeP, statsP, row);
     wrap.appendChild(card);
     this.uiRoot.appendChild(wrap);
     this._overlayEl = wrap;
@@ -330,11 +372,20 @@ export class Game {
 
       if (!isMoving) {
         this.ramps.spawn(lane, frontZ + BALANCE.RAMP_LENGTH * 0.5, BALANCE.HERD_HEIGHTS[sp]);
+        // Feather line along top of herd!
+        this.feathers.spawnLine(lane, frontZ - 1, 5, BALANCE.HERD_HEIGHTS[sp] + 0.9, 2.0, true);
       }
       this.herds.spawn(sp, lane, frontZ, count, isMoving);
 
       const otherLane = (lane + 1) % 3;
-      this.obstacles.spawn(this._testSpawnIdx % 2 === 0 ? 'bale' : 'beam', otherLane, frontZ - 4);
+      const obsType = this._testSpawnIdx % 2 === 0 ? 'bale' : 'beam';
+      this.obstacles.spawn(obsType, otherLane, frontZ - 4);
+      if (obsType === 'bale') {
+        this.feathers.spawnJumpArc(otherLane, frontZ - 4, 2.3);
+      }
+
+      const openLane = (lane + 2) % 3;
+      this.feathers.spawnLine(openLane, frontZ, 5, 0.9, 2.2, false);
 
       this._nextTestSpawnZ -= 26;
       this._testSpawnIdx += 1;
@@ -342,6 +393,7 @@ export class Game {
     this.obstacles.clearBehind(this.player.z + 18);
     this.ramps.clearBehind(this.player.z + 18);
     this.herds.clearBehind(this.player.z + 24);
+    this.feathers.clearBehind(this.player.z + 14);
   }
 
   _applyStumble(reason) {
@@ -349,6 +401,7 @@ export class Game {
     this._lastCollisionLabel = `stumble (${reason})`;
     this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
     this.player.stumbleAnimTimer = 0.45;
+    this.combo.breakCombo();
     this.giantHen.triggerSnap();
     this.cameraRig.shake(0.35, 0.25);
 
@@ -413,10 +466,47 @@ export class Game {
     if (this.state.is(GameState.RUNNING)) {
       const prevX = this.player.x;
       this.herds.update(dt, this.player.z);
-      this.player.update(dt, this._groundHeightAt);
+      const distDelta = this.player.update(dt, this._groundHeightAt);
       this._spawnTestHerdsAndObstacles();
       this._checkCollisions(prevX);
+
+      this.feathers.update(dt, this.player, false, (f) => {
+        const weight = f.colored ? BALANCE.COLORED_FEATHER_MULT : 1;
+        this.combo.addFeather(weight);
+        this.score.addFeather(f.colored, this.combo.multiplier, false);
+        this.bus.emit('feather:collected', {
+          colored: f.colored,
+          comboCount: this.combo.count,
+          x: f.x,
+          y: f.y,
+          z: f.z,
+        });
+      });
+
+      this.combo.update(dt);
+      this.score.addDistance(
+        distDelta,
+        this.combo.multiplier,
+        false,
+        this.player.isOnHerd,
+        this.player.isFlying
+      );
       this.chase.update(dt, this.player.isFlying);
+
+      this.hud.update(dt, {
+        score: this.score.displayScore,
+        bestScore: this.bestScore,
+        rankMult: this.score.rankMult,
+        doubleYolk: false,
+        goldenEggs: this.goldenEggs,
+        comboCount: this.combo.count,
+        comboMult: this.combo.multiplier,
+        comboTimeRatio: this.combo.timeRatio,
+        sledCharges: this.sledCharges,
+        sledActive: false,
+        approachingHerd: Boolean(this.herds.getApproachingMovingHerd(this.player.z)),
+        activePowerups: [],
+      });
     } else if (this.state.is(GameState.GAMEOVER)) {
       this.chase.update(dt, false);
     }
@@ -463,7 +553,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Gap: ${this.chase.gap.toFixed(1)} | Recov: ${this.chase.stumbleTimer.toFixed(0)}s | Hit: ${this._lastCollisionLabel}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Score: ${this.score.displayScore} | Combo: ${this.combo.count} (x${this.combo.multiplier})`;
     }
   }
 
@@ -479,6 +569,8 @@ export class Game {
     if (this.loop) this.loop.stop();
     if (this.input) this.input.dispose();
     window.removeEventListener('resize', this._onResize);
+    if (this.hud) this.hud.dispose();
+    if (this.feathers) this.feathers.dispose();
     if (this.herds) this.herds.dispose();
     if (this.ramps) this.ramps.dispose();
     if (this.obstacles) this.obstacles.dispose();
