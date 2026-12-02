@@ -26,6 +26,10 @@ export class AudioEngine {
     this._activeVoices = 0;
     this._maxVoices = 14;
 
+    // V2 wind speed-perception audio bed
+    this._windGain = null;
+    this._windFilter = null;
+
     this._unlock = this._unlock.bind(this);
   }
 
@@ -53,11 +57,41 @@ export class AudioEngine {
       this.musicGain.connect(this.masterGain);
       this.sfxGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
+      this._initWindBed();
       this._applyGains();
       this._unlocked = true;
     } catch {
       // AudioContext blocked or unsupported
     }
+  }
+
+  _initWindBed() {
+    if (!this.ctx) return;
+    const sampleRate = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(1, sampleRate * 2, sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 320;
+    filter.Q.value = 1.4;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.0001;
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start();
+
+    this._windFilter = filter;
+    this._windGain = gain;
   }
 
   setVolumes({ masterVolume, musicVolume, sfxVolume }) {
@@ -77,15 +111,28 @@ export class AudioEngine {
 
   setMode(mode, speedRatio = 0) {
     this._musicMode = mode;
-    this._speedRatio = speedRatio;
+    this._speedRatio = Math.max(0, Math.min(1, speedRatio));
+    if (this.ctx && this._windGain && this._windFilter) {
+      const now = this.ctx.currentTime;
+      const targetVol = mode === 'run' ? (0.015 + this._speedRatio * 0.12) * this._sfxVol : 0.0001;
+      const targetFreq = 260 + this._speedRatio * 1100;
+      this._windGain.gain.setTargetAtTime(targetVol, now, 0.08);
+      this._windFilter.frequency.setTargetAtTime(targetFreq, now, 0.08);
+    }
+  }
+
+  playSpeedSurge() {
+    this._tone(320, 'sine', 0.35, 0.28, this.sfxGain, 760);
+    this._tone(480, 'triangle', 0.3, 0.2, this.sfxGain, 980);
   }
 
   update(dt) {
     if (!this._unlocked || !this.ctx || this.ctx.state !== 'running') return;
     if (this._musicMode === 'paused') return;
 
-    const stepDur =
-      this._musicMode === 'menu' ? 0.34 : Math.max(0.14, 0.24 - this._speedRatio * 0.08);
+    // Music tempo scales up to +12% with speed
+    const baseRunStep = 0.22;
+    const stepDur = this._musicMode === 'menu' ? 0.34 : baseRunStep / (1 + this._speedRatio * 0.12);
     this._musicAccum += dt;
     if (this._musicAccum >= stepDur) {
       this._musicAccum -= stepDur;

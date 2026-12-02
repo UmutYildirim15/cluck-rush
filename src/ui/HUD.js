@@ -1,7 +1,7 @@
+import { createIcon } from './Icons.js';
+
 /**
- * Live in-run HUD overlay:
- * Score, Best, Rank Multiplier, Golden Eggs, Combo counter + decaying bar,
- * Active power-up countdown rings, Hay Sled button, Pause button, and callout toasts.
+ * Live in-run HUD overlay (V2: zero emojis, custom 24px SVG icons, farm-signage aesthetic).
  */
 export class HUD {
   /**
@@ -18,7 +18,7 @@ export class HUD {
     this._scoreEl = null;
     this._bestEl = null;
     this._rankEl = null;
-    this._eggsEl = null;
+    this._eggsCountEl = null;
     this._comboWrap = null;
     this._comboMultEl = null;
     this._comboCountEl = null;
@@ -30,6 +30,7 @@ export class HUD {
     this._sledBtn = null;
     this._sledCountEl = null;
     this._warningEl = null;
+    this._warningTextEl = null;
   }
 
   init() {
@@ -37,42 +38,42 @@ export class HUD {
     hud.className = 'hud-layer';
     hud.style.display = 'none';
 
-    // Top bar
     const top = document.createElement('div');
     top.className = 'hud-top';
 
-    // Top-left: Pause + Rank + Golden Eggs
     const left = document.createElement('div');
     left.className = 'hud-left';
 
     const pauseBtn = document.createElement('button');
     pauseBtn.className = 'hud-icon-btn interactive';
     pauseBtn.setAttribute('aria-label', this.i18n.t('hud.pause'));
-    pauseBtn.textContent = '⏸';
+    pauseBtn.appendChild(createIcon('pause'));
     pauseBtn.addEventListener('click', () => this.callbacks.onPause());
 
     this._rankEl = document.createElement('div');
     this._rankEl.className = 'hud-pill hud-rank';
     this._rankEl.textContent = '×1';
 
-    this._eggsEl = document.createElement('div');
-    this._eggsEl.className = 'hud-pill hud-eggs';
-    this._eggsEl.textContent = '🥚 0';
+    const eggsPill = document.createElement('div');
+    eggsPill.className = 'hud-pill hud-eggs';
+    eggsPill.appendChild(createIcon('golden-egg', 'cr-icon cr-icon-gold'));
+    this._eggsCountEl = document.createElement('span');
+    this._eggsCountEl.textContent = '0';
+    eggsPill.appendChild(this._eggsCountEl);
 
-    left.append(pauseBtn, this._rankEl, this._eggsEl);
+    left.append(pauseBtn, this._rankEl, eggsPill);
 
-    // Top-center: Combo pill + remaining time bar
+    // Top-center: Combo pill + decaying bar
     this._comboWrap = document.createElement('div');
     this._comboWrap.className = 'hud-combo';
     this._comboWrap.style.opacity = '0';
 
     this._comboMultEl = document.createElement('div');
     this._comboMultEl.className = 'hud-combo-mult';
-    this._comboMultEl.textContent = 'COMBO ×1.0';
+    this._comboMultEl.textContent = 'COMBO ×1';
 
     this._comboCountEl = document.createElement('div');
     this._comboCountEl.className = 'hud-combo-count';
-    this._comboCountEl.textContent = '';
 
     const bar = document.createElement('div');
     bar.className = 'hud-combo-bar';
@@ -90,7 +91,6 @@ export class HUD {
     this._scoreEl.textContent = '0';
     this._bestEl = document.createElement('div');
     this._bestEl.className = 'hud-best';
-    this._bestEl.textContent = '';
     right.append(this._scoreEl, this._bestEl);
 
     top.append(left, this._comboWrap, right);
@@ -99,12 +99,15 @@ export class HUD {
     this._warningEl = document.createElement('div');
     this._warningEl.className = 'hud-warning';
     this._warningEl.style.display = 'none';
+    this._warningEl.appendChild(createIcon('warning', 'cr-icon'));
+    this._warningTextEl = document.createElement('span');
+    this._warningEl.appendChild(this._warningTextEl);
 
     this._toastEl = document.createElement('div');
     this._toastEl.className = 'hud-toast';
     this._toastEl.style.opacity = '0';
 
-    // Bottom bar: Active power-ups left, Sled button right
+    // Bottom bar
     const bottom = document.createElement('div');
     bottom.className = 'hud-bottom';
 
@@ -113,17 +116,16 @@ export class HUD {
 
     this._sledBtn = document.createElement('button');
     this._sledBtn.className = 'hud-sled-btn interactive';
+    this._sledBtn.setAttribute('aria-label', this.i18n.t('hud.sled'));
     this._sledBtn.addEventListener('click', () => this.callbacks.onSled());
-    const sledIcon = document.createElement('span');
-    sledIcon.textContent = '🛷';
+    this._sledBtn.appendChild(createIcon('sled', 'cr-icon cr-icon-lg'));
     this._sledCountEl = document.createElement('span');
     this._sledCountEl.className = 'hud-sled-count';
     this._sledCountEl.textContent = '3';
-    this._sledBtn.append(sledIcon, this._sledCountEl);
+    this._sledBtn.appendChild(this._sledCountEl);
 
     bottom.append(this._powerupsEl, this._sledBtn);
 
-    // Tier-up screen flash
     this._flashEl = document.createElement('div');
     this._flashEl.className = 'hud-flash';
 
@@ -138,11 +140,6 @@ export class HUD {
     }
   }
 
-  /**
-   * Show brief animated callout (e.g. COMBO ×2!, NEAR MISS +50).
-   * @param {string} text
-   * @param {boolean} [flash=false]
-   */
   showToast(text, flash = false) {
     if (!this._toastEl) return;
     this._toastEl.textContent = text;
@@ -159,11 +156,6 @@ export class HUD {
     }
   }
 
-  /**
-   * Update HUD values each frame.
-   * @param {number} dt
-   * @param {object} data
-   */
   update(dt, data) {
     if (!this.el || this.el.style.display === 'none') return;
 
@@ -174,7 +166,7 @@ export class HUD {
     this._rankEl.textContent = this.i18n.t('hud.rank_mult', {
       mult: data.doubleYolk ? `${data.rankMult}×2` : data.rankMult,
     });
-    this._eggsEl.textContent = `🥚 ${this.i18n.formatNumber(data.goldenEggs)}`;
+    this._eggsCountEl.textContent = this.i18n.formatNumber(data.goldenEggs);
     this._sledCountEl.textContent = String(data.sledCharges);
     this._sledBtn.disabled = data.sledCharges <= 0 || data.sledActive;
 
@@ -190,13 +182,12 @@ export class HUD {
     }
 
     if (data.approachingHerd) {
-      this._warningEl.style.display = 'block';
-      this._warningEl.textContent = `⚠ ${this.i18n.t('hud.danger_warning')}`;
+      this._warningEl.style.display = 'inline-flex';
+      this._warningTextEl.textContent = this.i18n.t('hud.danger_warning');
     } else {
       this._warningEl.style.display = 'none';
     }
 
-    // Active power-up countdown badges
     if (data.activePowerups) {
       this._renderPowerups(data.activePowerups);
     }
@@ -210,23 +201,26 @@ export class HUD {
   }
 
   _renderPowerups(list) {
-    const icons = {
-      wings: '🪽',
-      magnet: '🧲',
-      boots: '👢',
-      doubleYolk: '🥚',
-      sled: '🛷',
+    const iconMap = {
+      wings: 'wings',
+      magnet: 'magnet',
+      boots: 'boots',
+      doubleYolk: 'golden-egg',
+      sled: 'sled',
     };
-    this._powerupsEl.innerHTML = '';
+    this._powerupsEl.textContent = '';
     for (let i = 0; i < list.length; i += 1) {
       const p = list[i];
       const badge = document.createElement('div');
       badge.className = 'hud-pu-ring';
       const pct = Math.round(p.ratio * 360);
-      badge.style.background = `conic-gradient(#fbbf24 ${pct}deg, rgba(0,0,0,0.5) ${pct}deg)`;
+      badge.style.background = `conic-gradient(#eab308 ${pct}deg, rgba(35,27,20,0.6) ${pct}deg)`;
       const inner = document.createElement('div');
       inner.className = 'hud-pu-inner';
-      inner.textContent = `${icons[p.id] || '★'} ${Math.ceil(p.remaining)}s`;
+      inner.appendChild(createIcon(iconMap[p.id] || 'star', 'cr-icon cr-icon-sm'));
+      const secs = document.createElement('span');
+      secs.textContent = `${Math.ceil(p.remaining)}s`;
+      inner.appendChild(secs);
       badge.appendChild(inner);
       this._powerupsEl.appendChild(badge);
     }

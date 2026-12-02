@@ -1,14 +1,10 @@
 import { SKINS } from '../data/skins.js';
+import { createIcon, setIconLabel } from './Icons.js';
 
 /**
- * 5-Chick Select screen with live rotating 3D chick preview in the background.
+ * Character Select screen with live interactive 3D orbit preview (zero emojis).
  */
 export class ChickSelect {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onPreview: (skinId: string) => void, onBuy: (skinId: string) => boolean, onSelect: (skinId: string) => void, onClose: () => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -31,12 +27,17 @@ export class ChickSelect {
     header.className = 'drawer-header';
     const title = document.createElement('h2');
     title.textContent = this.i18n.t('chicks.title');
+
     const eggs = document.createElement('div');
     eggs.className = 'hud-pill';
-    eggs.textContent = `🥚 ${this.i18n.formatNumber(saveData.wallet.goldenEggs)}`;
+    eggs.appendChild(createIcon('golden-egg', 'cr-icon cr-icon-gold'));
+    const eggTxt = document.createElement('span');
+    eggTxt.textContent = this.i18n.formatNumber(saveData.wallet.goldenEggs);
+    eggs.appendChild(eggTxt);
+
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-secondary interactive';
-    closeBtn.textContent = this.i18n.t('common.back');
+    setIconLabel(closeBtn, 'arrow-left', this.i18n.t('common.back'));
     closeBtn.addEventListener('click', () => {
       this.cb.onPreview(saveData.skins.selected);
       this.hide();
@@ -44,7 +45,6 @@ export class ChickSelect {
     });
     header.append(closeBtn, title, eggs);
 
-    // Bottom selector tray (leaves center open so the 3D rotating chick is clearly visible!)
     const tray = document.createElement('div');
     tray.className = 'chick-tray interactive';
 
@@ -66,7 +66,12 @@ export class ChickSelect {
       const isUnlocked = saveData.skins.unlocked.includes(skin.id);
       const pill = document.createElement('button');
       pill.className = `chick-pill ${skin.id === this._previewId ? 'active' : ''}`;
-      pill.textContent = isUnlocked ? skin.name : `🔒 ${skin.name}`;
+      if (!isUnlocked) {
+        pill.appendChild(createIcon('lock', 'cr-icon cr-icon-sm'));
+      }
+      const sp = document.createElement('span');
+      sp.textContent = skin.name;
+      pill.appendChild(sp);
       pill.addEventListener('click', () => {
         this._previewId = skin.id;
         this.cb.onPreview(skin.id);
@@ -78,7 +83,7 @@ export class ChickSelect {
     const actionBtn = document.createElement('button');
     if (selected) {
       actionBtn.className = 'btn btn-secondary';
-      actionBtn.textContent = `✓ ${this.i18n.t('common.selected')}`;
+      setIconLabel(actionBtn, 'check', this.i18n.t('common.selected'));
       actionBtn.disabled = true;
     } else if (unlocked) {
       actionBtn.className = 'btn btn-success';
@@ -90,7 +95,7 @@ export class ChickSelect {
     } else {
       const canAfford = saveData.wallet.goldenEggs >= currentSkin.price;
       actionBtn.className = 'btn btn-primary';
-      actionBtn.textContent = `${this.i18n.t('common.buy')} (${currentSkin.price} 🥚)`;
+      setIconLabel(actionBtn, 'golden-egg', `${this.i18n.t('common.buy')} (${currentSkin.price})`);
       actionBtn.disabled = !canAfford;
       actionBtn.addEventListener('click', () => {
         if (this.cb.onBuy(currentSkin.id)) {

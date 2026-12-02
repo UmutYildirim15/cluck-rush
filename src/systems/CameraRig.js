@@ -74,12 +74,18 @@ export class CameraRig {
    */
   update(dt, target) {
     if (target.mode === 'menu') {
-      this._menuAngle += dt * 0.25;
-      const mx = Math.sin(this._menuAngle) * 1.4;
-      this._pos.x = damp(this._pos.x, mx, 4, dt);
-      this._pos.y = damp(this._pos.y, 2.3, 4, dt);
-      this._pos.z = damp(this._pos.z, target.z - 4.2, 4, dt);
-      this._lookAt.set(0, 0.85, target.z);
+      if (target.orbitPos) {
+        this._pos.x = damp(this._pos.x, target.orbitPos.x, 10, dt);
+        this._pos.y = damp(this._pos.y, target.orbitPos.y, 10, dt);
+        this._pos.z = damp(this._pos.z, target.orbitPos.z, 10, dt);
+      } else {
+        this._menuAngle += dt * 0.25;
+        const mx = Math.sin(this._menuAngle) * 1.4;
+        this._pos.x = damp(this._pos.x, mx, 4, dt);
+        this._pos.y = damp(this._pos.y, 2.3, 4, dt);
+        this._pos.z = damp(this._pos.z, target.z - 4.2, 4, dt);
+      }
+      this._lookAt.set(0, 0.82, target.z);
       this.camera.position.copy(this._pos);
       this.camera.lookAt(this._lookAt);
       return;
@@ -91,8 +97,8 @@ export class CameraRig {
       1
     );
 
-    const extraY = target.isFlying ? 3.2 : target.groundY * 0.72;
-    const extraZ = target.isFlying ? 2.2 : target.isCaught ? -2.4 : 0;
+    const extraY = target.isFlying ? 3.2 : target.groundY * 0.72 + speedRatio * 0.25;
+    const extraZ = target.isFlying ? 2.2 : target.isCaught ? -2.6 : speedRatio * 0.85;
 
     const desiredX = target.x * BALANCE.CAMERA_X_FOLLOW;
     const desiredY = BALANCE.CAMERA_BASE_Y + extraY;

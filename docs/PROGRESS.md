@@ -15,3 +15,15 @@
 | M10: Missions, Rank, Daily & Persistence | Done | MissionSystem (sets of 3, Ranks 1–30), Daily Letter Hunt (3D plaques), 7-Day Feed Calendar, localStorage persistence verified across reload in browser (0 errors) |
 | M11: Tours, Rich Scenery, Particles & Rooster | Done | Barn, silo, spinning windmill, wheat, pond, tractor, scarecrow, hills, night fireflies, InstancedMesh particles, Mr. Rooster sidekick verified in browser (0 errors) |
 | M12: Web Audio, Polish, Tutorial & 8 Languages | Done | Procedural Web Audio banjo/pizzicato music & SFX, first-run Tutorial banner, all 8 launch languages (en, tr, es, fr, de, pt-BR, it, ru) verified in browser with zero overflow/errors, 29/29 unit tests passing, `npm run build` & `npm run lint` clean |
+
+## V2 Upgrade Phases
+| Phase | Status | Notes |
+|---|---|---|
+| V2-A: Quick Wins (Hen Footprint, Speed, Icons, Names, Orbit) | Done | HenH <= 14%/22% + occlusion guard, chick outline, distance speed curve (14->50) + speed lines + wind audio + graph, zero emojis (35/35 tests), SVG sprite, farm-signage UI, Top-10 player names + tabs, 3D orbit inspector verified in browser (0 errors) |
+| V2-B: Stylized Realism (PBR, IBL, Post-FX, Quality Tiers) | In Progress | Building `quality.js`, `ProceduralTextures.js`, PBR materials, ACES tone mapping, PMREM IBL, PCF shadows, PostFX bloom/FXAA/color-grade, wind vegetation & water shaders |
+| V2-C: 16 Characters, Gear Skins, Wardrobe & Mystery Egg | Pending | — |
+| V2-D: 30+ Obstacles, Vehicles, Stampedes & Events | Pending | — |
+| V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | Pending | — |
+| V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | Pending | — |
+| V2-G: Music Engine (12+ Tracks) & Upgraded SFX | Pending | — |
+| V2-H: Accessibility, PWA, Achievements, Save Export & Final QA | Pending | — |

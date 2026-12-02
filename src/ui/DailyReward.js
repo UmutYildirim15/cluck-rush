@@ -1,15 +1,11 @@
 import { BALANCE } from '../data/balance.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
+import { createIcon, setIconLabel } from './Icons.js';
 
 /**
- * Daily Rewards modal: Daily Letter Hunt ("CLUCK" / localized word) + 7-Day Feed Calendar.
+ * Daily Rewards modal: Daily Letter Hunt + 7-Day Feed Calendar (zero emojis, SVG icons).
  */
 export class DailyRewardUI {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onClaimCalendar: () => boolean, onClose: () => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -26,17 +22,20 @@ export class DailyRewardUI {
     card.className = 'modal-card modal-wide';
 
     const h2 = document.createElement('h2');
-    h2.textContent = `🎁 ${this.i18n.t('daily.title')}`;
+    h2.className = 'title-with-icon';
+    setIconLabel(h2, 'calendar', this.i18n.t('daily.title'));
     card.appendChild(h2);
 
-    // 1. Daily Letter Hunt section
+    // 1. Daily Letter Hunt
     const word = this.i18n.t('daily.word').toUpperCase();
     const collected = saveData.daily.lettersCollected || [];
 
     const wordSection = document.createElement('div');
     wordSection.className = 'daily-section';
     const wTitle = document.createElement('h3');
-    wTitle.textContent = `🔤 ${this.i18n.t('daily.word_hunt')}`;
+    wTitle.className = 'title-with-icon';
+    setIconLabel(wTitle, 'letter', this.i18n.t('daily.word_hunt'));
+
     const wDesc = document.createElement('small');
     wDesc.textContent = saveData.daily.letterRewardClaimed
       ? this.i18n.t('daily.word_done')
@@ -57,7 +56,8 @@ export class DailyRewardUI {
     const calSection = document.createElement('div');
     calSection.className = 'daily-section';
     const cTitle = document.createElement('h3');
-    cTitle.textContent = `📅 ${this.i18n.t('daily.calendar')}`;
+    cTitle.className = 'title-with-icon';
+    setIconLabel(cTitle, 'calendar', this.i18n.t('daily.calendar'));
     calSection.appendChild(cTitle);
 
     const claimedToday = saveData.daily.lastClaimDate === todayIso;
@@ -73,7 +73,13 @@ export class DailyRewardUI {
       const dLbl = document.createElement('small');
       dLbl.textContent = this.i18n.t('daily.day', { day: reward.day });
       const val = document.createElement('strong');
-      val.textContent = reward.type === 'eggs' ? `+${reward.amount} 🥚` : `+${reward.amount} 🛷`;
+      val.className = 'inline-icon-text';
+      val.appendChild(
+        createIcon(reward.type === 'eggs' ? 'golden-egg' : 'sled', 'cr-icon cr-icon-sm')
+      );
+      const num = document.createElement('span');
+      num.textContent = `+${reward.amount}`;
+      val.appendChild(num);
       cell.append(dLbl, val);
       grid.appendChild(cell);
     });
@@ -81,9 +87,11 @@ export class DailyRewardUI {
 
     const claimBtn = document.createElement('button');
     claimBtn.className = claimedToday ? 'btn btn-secondary' : 'btn btn-success';
-    claimBtn.textContent = claimedToday
-      ? `✓ ${this.i18n.t('daily.claimed')}`
-      : `🎁 ${this.i18n.t('daily.claim')}`;
+    setIconLabel(
+      claimBtn,
+      claimedToday ? 'check' : 'star',
+      this.i18n.t(claimedToday ? 'daily.claimed' : 'daily.claim')
+    );
     claimBtn.disabled = claimedToday;
     claimBtn.addEventListener('click', () => {
       if (this.cb.onClaimCalendar()) {
@@ -95,7 +103,7 @@ export class DailyRewardUI {
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-primary';
-    closeBtn.textContent = this.i18n.t('common.close');
+    setIconLabel(closeBtn, 'close', this.i18n.t('common.close'));
     closeBtn.addEventListener('click', () => {
       this.hide();
       this.cb.onClose();

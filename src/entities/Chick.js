@@ -18,6 +18,9 @@ export class Chick {
     this._state = 'idle';
     this._flyBlend = 0;
     this._rainbowHue = 0;
+    this._emoteTimer = 0;
+    this.highContrast = false;
+    this._outlineMat = null;
 
     // Animated limb references
     this._bodyMesh = null;
@@ -205,6 +208,43 @@ export class Chick {
     this._bootsGroup.add(lb, rb);
     this._bootsGroup.visible = false;
     this.bodyPivot.add(this._bootsGroup);
+
+    // Subtle inverted-hull readability outline so the player always pops at high speed
+    this._outlineMat = new THREE.MeshBasicMaterial({
+      color: this.highContrast ? 0xffffff : 0x231b14,
+      side: THREE.BackSide,
+    });
+    const bodyOutline = new THREE.Mesh(bodyGeo, this._outlineMat);
+    bodyOutline.position.copy(this._bodyMesh.position);
+    bodyOutline.scale.set(1.09, 1.05, 1.16);
+    this.bodyPivot.add(bodyOutline);
+
+    const headOutline = new THREE.Mesh(headGeo, this._outlineMat);
+    headOutline.scale.setScalar(1.1);
+    this._headGroup.add(headOutline);
+
+    // Prioritize player render order above the Giant Hen
+    this.group.traverse((obj) => {
+      if (obj.isMesh) obj.renderOrder = 5;
+    });
+  }
+
+  /**
+   * Trigger a joyful menu/wardrobe idle emote (hop + spin + wing flutter).
+   */
+  triggerEmote() {
+    this._emoteTimer = 0.75;
+  }
+
+  /**
+   * Toggle high-contrast accessibility outline on the player.
+   * @param {boolean} enabled
+   */
+  setHighContrast(enabled) {
+    this.highContrast = Boolean(enabled);
+    if (this._outlineMat) {
+      this._outlineMat.color.setHex(this.highContrast ? 0xffffff : 0x231b14);
+    }
   }
 
   _buildAccessories(skinId, bodyMat) {
@@ -349,11 +389,20 @@ export class Chick {
     const speedRatio = ctrlState.speed ? ctrlState.speed / 16 : 1;
 
     if (state === 'idle') {
-      const bob = Math.sin(this._animTime * 3.2) * 0.05;
-      this.bodyPivot.position.y = bob;
-      this._headGroup.rotation.y = Math.sin(this._animTime * 1.4) * 0.22;
-      this._leftWing.rotation.z = 0.25 + Math.sin(this._animTime * 3.2) * 0.08;
-      this._rightWing.rotation.z = -0.25 - Math.sin(this._animTime * 3.2) * 0.08;
+      if (this._emoteTimer > 0) {
+        this._emoteTimer = Math.max(0, this._emoteTimer - dt);
+        const p = 1 - this._emoteTimer / 0.75;
+        this.bodyPivot.position.y = Math.sin(p * Math.PI) * 0.65;
+        this.bodyPivot.rotation.y = p * Math.PI * 2;
+        this._leftWing.rotation.z = -0.7 + Math.sin(p * Math.PI * 6) * 0.4;
+        this._rightWing.rotation.z = 0.7 - Math.sin(p * Math.PI * 6) * 0.4;
+      } else {
+        const bob = Math.sin(this._animTime * 3.2) * 0.05;
+        this.bodyPivot.position.y = bob;
+        this._headGroup.rotation.y = Math.sin(this._animTime * 1.4) * 0.22;
+        this._leftWing.rotation.z = 0.25 + Math.sin(this._animTime * 3.2) * 0.08;
+        this._rightWing.rotation.z = -0.25 - Math.sin(this._animTime * 3.2) * 0.08;
+      }
       this._leftLeg.rotation.x = 0;
       this._rightLeg.rotation.x = 0;
     } else if (state === 'run') {

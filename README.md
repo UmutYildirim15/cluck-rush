@@ -1,4 +1,4 @@
-# 🐥 Cluck Rush: Chick Escape
+# Cluck Rush: Chick Escape
 
 A browser-based **Subway Surfers–style endless runner** built with **Three.js**, except this time it's set on a farm!
 
@@ -8,7 +8,7 @@ You're a tiny **baby chick**. A **giant chicken (Madam Cluck)** is hot on your t
 
 ---
 
-## ✨ Features
+## Features
 
 - **3-lane** endless running: switch lanes, jump, roll
 - A **Giant Hen** chases you; stumble twice and she catches you (her sidekick **Mr. Rooster** helps)
@@ -25,7 +25,7 @@ You're a tiny **baby chick**. A **giant chicken (Madam Cluck)** is hot on your t
 
 ---
 
-## 🌍 Languages
+## Languages
 
 | Status | Languages |
 |---|---|
@@ -36,7 +36,7 @@ English is the default and the fallback. To add a language, copy `src/data/i18n/
 
 ---
 
-## 🎮 Controls
+## Controls
 
 | Action | Keyboard | Touch |
 |---|---|---|
@@ -50,7 +50,7 @@ Tip: press **down** while airborne to drop fast and roll the instant you land.
 
 ---
 
-## 🐔 Game Rules
+## Game Rules
 
 **Stumble:** Hit a bale or beam, or scrape the side of a herd or stack, and you stumble. Madam Cluck closes in. If you avoid stumbling for 25 seconds, she falls back.
 
@@ -60,12 +60,12 @@ Tip: press **down** while airborne to drop fast and roll the instant you land.
 
 | Power-up | What it does | Base duration |
 |---|---|---|
-| 🪽 **Wing Boost** | Your chick sprouts wings and flies, collecting airborne feathers, invulnerable | 6 s |
-| 🧲 **Horseshoe Magnet** | Pulls in nearby feathers | 8 s |
-| 👢 **Rubber Boots** | Super-high jumps | 8 s |
-| 🥚 **Double Yolk** | Doubles your score | 10 s |
-| 🛷 **Hay Sled** | Absorbs one hit | 30 s |
-| 🎁 **Mystery Egg** | Surprise reward after the run | — |
+| **Wing Boost** | Your chick sprouts wings and flies, collecting airborne feathers, invulnerable | 6 s |
+| **Horseshoe Magnet** | Pulls in nearby feathers | 8 s |
+| **Rubber Boots** | Super-high jumps | 8 s |
+| **Double Yolk** | Doubles your score | 10 s |
+| **Hay Sled** | Absorbs one hit | 30 s |
+| **Mystery Egg** | Surprise reward after the run | — |
 
 Every power-up can be upgraded in the shop (levels 1–5).
 
@@ -94,21 +94,21 @@ Feathers are not money; **Golden Eggs** are the persistent currency. They're rar
 
 ---
 
-## 🐤 The Chicks
+## The Chicks
 
 | # | Name | Style | Price |
 |---|---|---|---|
 | 1 | **Pip** | Classic cute yellow | Free |
-| 2 | **Spark** | Rocker with a spiky orange-red crest | 100 🥚 |
-| 3 | **Cloud** | Fluffy white professor with glasses | 250 🥚 |
-| 4 | **Dusty** | Dark cowboy with a hat | 400 🥚 |
-| 5 | **Neon** | Holographic rainbow with sunglasses | 700 🥚 |
+| 2 | **Spark** | Rocker with a spiky orange-red crest | 100 |
+| 3 | **Cloud** | Fluffy white professor with glasses | 250 |
+| 4 | **Dusty** | Dark cowboy with a hat | 400 |
+| 5 | **Neon** | Holographic rainbow with sunglasses | 700 |
 
 Skins are cosmetic only and don't change gameplay.
 
 ---
 
-## 🚀 Setup and Run
+## Setup and Run
 
 Requirements: **Node.js 18+**
 
@@ -127,7 +127,7 @@ This enables hitbox view, FPS/draw-call counters, god mode, speed control, power
 
 ---
 
-## 🧱 Technical Overview
+## Technical Overview
 
 - **Three.js + Vite** (vanilla JS, ES modules)
 - Procedural low-poly models, `InstancedMesh`, merged geometry, object pooling
@@ -154,13 +154,13 @@ docs/        PLAN, PROGRESS, DECISIONS, QA
 
 ---
 
-## ⚙️ Tuning
+## Tuning
 
 All numeric settings (speed, acceleration, jump, combo window, power-up durations, prices) live in **`src/data/balance.js`**. To change how the game feels, edit that one file.
 
 ---
 
-## 🛠️ Troubleshooting
+## Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -172,7 +172,7 @@ All numeric settings (speed, acceleration, jump, combo window, power-up duration
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [ ] Achievements
 - [ ] Daily challenge (date-seeded run)
@@ -184,6 +184,6 @@ All numeric settings (speed, acceleration, jump, combo window, power-up duration
 
 ---
 
-## 📄 License
+## License
 
 MIT. All code and procedural assets are original to this project.

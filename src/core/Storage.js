@@ -1,45 +1,102 @@
 import { BALANCE } from '../data/balance.js';
 
 export const SAVE_KEY = 'cluck_rush_save_v1';
-export const CURRENT_SAVE_VERSION = 1;
+export const CURRENT_SAVE_VERSION = 2;
 
 /**
- * Create a clean default save object matching AGENT.md Section 16 schema.
+ * Sanitize a player name for leaderboard/profile storage:
+ * trims whitespace, strips control characters/markup, limits to 16 chars.
+ * @param {string} raw
+ * @param {string} [fallback='Player']
+ * @returns {string}
+ */
+export function sanitizePlayerName(raw, fallback = 'Player') {
+  if (typeof raw !== 'string') return fallback;
+  // Strip control characters and angle brackets, collapse spaces
+  const cleaned = raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001F\u007F<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+/**
+ * Create a clean default save object (V2 schema).
  */
 export function createDefaultSave() {
   return {
     version: CURRENT_SAVE_VERSION,
+    profile: {
+      name: '',
+    },
     settings: {
-      language: null, // null = auto-detect on first launch
+      language: null,
       masterVolume: 0.75,
       musicVolume: 0.55,
       sfxVolume: 0.85,
-      quality: 'medium', // 'low' | 'medium' | 'high'
+      ambienceVolume: 0.65,
+      musicMode: 'auto', // 'auto' | 'shuffle' | 'off' | trackId
+      quality: 'auto', // 'low' | 'medium' | 'high' | 'ultra' | 'auto'
       vibration: true,
       reduceMotion: false,
+      highContrastPlayer: false,
+      uiScale: 1.0,
+      leftHanded: false,
+      swipeSensitivity: 1.0,
       showFps: false,
       controlHints: true,
     },
     wallet: {
       goldenEggs: 10,
       sledCharges: BALANCE.POWERUPS.sled.dailyFree,
+      mysteryEggsVault: 0,
     },
     stats: {
       bestScore: 0,
       totalRuns: 0,
       totalDistance: 0,
-      totalFeathers: 0, // lifetime statistic only — feathers are NEVER currency
+      totalFeathers: 0,
       bestCombo: 1,
+      playtimeSec: 0,
+      characterRuns: {},
       tutorialDone: false,
     },
     rank: 1,
     missions: {
       setIndex: 0,
-      items: null, // initialized by MissionSystem
+      items: null,
     },
     skins: {
       unlocked: ['pip'],
       selected: 'pip',
+    },
+    gear: {
+      unlocked: {
+        wings: ['classic'],
+        magnet: ['horseshoe'],
+        boots: ['rubber'],
+        sled: ['hay_sled'],
+      },
+      equipped: {
+        wings: 'classic',
+        magnet: 'horseshoe',
+        boots: 'rubber',
+        sled: 'hay_sled',
+      },
+    },
+    pity: {
+      sinceRare: 0,
+      sinceEpic: 0,
+    },
+    regions: {
+      discovered: ['meadow'],
+      selectedStart: 'meadow',
+      lastFreeTravelDate: '',
+    },
+    achievements: {
+      unlocked: [],
     },
     powerups: {
       levels: {
@@ -51,28 +108,66 @@ export function createDefaultSave() {
       },
     },
     highscores: [],
+    dailyHighscores: {
+      date: '',
+      entries: [],
+    },
     daily: {
       lastSledResetDate: '',
       letterDate: '',
       lettersCollected: [],
       letterRewardClaimed: false,
-      calendarDay: 0, // 0..6
+      calendarDay: 0,
       lastClaimDate: '',
     },
   };
 }
 
 /**
- * Migrate any older or partial save object safely into CURRENT_SAVE_VERSION.
+ * Migrate a legacy leaderboard entry (v1 stored skin instead of player name) into v2.
+ * @param {any} entry
+ * @param {string} [defaultName='Player']
+ */
+export function migrateLeaderboardEntry(entry, defaultName = 'Player') {
+  if (!entry || typeof entry !== 'object') return null;
+  const dateStr =
+    typeof entry.date === 'string' ? entry.date : new Date().toISOString().slice(0, 10);
+  const ts =
+    typeof entry.timestamp === 'number'
+      ? entry.timestamp
+      : Date.parse(`${dateStr}T12:00:00Z`) || Date.now();
+  return {
+    name: sanitizePlayerName(entry.name || '', defaultName),
+    score: Math.max(0, Math.floor(Number(entry.score) || 0)),
+    distance: Math.max(0, Math.floor(Number(entry.distance) || 0)),
+    feathers: Math.max(0, Math.floor(Number(entry.feathers) || 0)),
+    bestCombo: Number(entry.bestCombo) || 1,
+    characterId: typeof entry.characterId === 'string' ? entry.characterId : entry.skin || 'pip',
+    region: typeof entry.region === 'string' ? entry.region : 'meadow',
+    date: dateStr,
+    timestamp: ts,
+  };
+}
+
+/**
+ * Migrate any older or partial save object safely into CURRENT_SAVE_VERSION (v2).
+ * Never wipes owned characters, Golden Eggs, rank, or leaderboard entries.
  * @param {any} raw
  */
 export function migrateSave(raw) {
   const def = createDefaultSave();
   if (!raw || typeof raw !== 'object') return def;
 
-  // Example v0 -> v1 migration support (e.g. flat goldenEggs or skin string)
+  const rawHighscores = Array.isArray(raw.highscores) ? raw.highscores : [];
+  const migratedScores = rawHighscores
+    .map((e) => migrateLeaderboardEntry(e, 'Player'))
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, BALANCE.LEADERBOARD_MAX);
+
   const merged = {
     version: CURRENT_SAVE_VERSION,
+    profile: { ...def.profile, ...(raw.profile || {}) },
     settings: { ...def.settings, ...(raw.settings || {}) },
     wallet: {
       goldenEggs:
@@ -85,8 +180,14 @@ export function migrateSave(raw) {
         typeof raw.wallet?.sledCharges === 'number'
           ? raw.wallet.sledCharges
           : def.wallet.sledCharges,
+      mysteryEggsVault:
+        typeof raw.wallet?.mysteryEggsVault === 'number' ? raw.wallet.mysteryEggsVault : 0,
     },
-    stats: { ...def.stats, ...(raw.stats || {}) },
+    stats: {
+      ...def.stats,
+      ...(raw.stats || {}),
+      characterRuns: { ...(raw.stats?.characterRuns || {}) },
+    },
     rank:
       typeof raw.rank === 'number'
         ? Math.max(1, Math.min(BALANCE.MAX_RANK, Math.floor(raw.rank)))
@@ -98,12 +199,31 @@ export function migrateSave(raw) {
         : [...def.skins.unlocked],
       selected: typeof raw.skins?.selected === 'string' ? raw.skins.selected : 'pip',
     },
+    gear: {
+      unlocked: {
+        wings: Array.from(new Set(['classic', ...(raw.gear?.unlocked?.wings || [])])),
+        magnet: Array.from(new Set(['horseshoe', ...(raw.gear?.unlocked?.magnet || [])])),
+        boots: Array.from(new Set(['rubber', ...(raw.gear?.unlocked?.boots || [])])),
+        sled: Array.from(new Set(['hay_sled', ...(raw.gear?.unlocked?.sled || [])])),
+      },
+      equipped: { ...def.gear.equipped, ...(raw.gear?.equipped || {}) },
+    },
+    pity: { ...def.pity, ...(raw.pity || {}) },
+    regions: {
+      discovered: Array.from(new Set(['meadow', ...(raw.regions?.discovered || [])])),
+      selectedStart: raw.regions?.selectedStart || 'meadow',
+      lastFreeTravelDate: raw.regions?.lastFreeTravelDate || '',
+    },
+    achievements: {
+      unlocked: Array.isArray(raw.achievements?.unlocked)
+        ? Array.from(new Set(raw.achievements.unlocked))
+        : [],
+    },
     powerups: {
       levels: { ...def.powerups.levels, ...(raw.powerups?.levels || {}) },
     },
-    highscores: Array.isArray(raw.highscores)
-      ? raw.highscores.slice(0, BALANCE.LEADERBOARD_MAX)
-      : [],
+    highscores: migratedScores,
+    dailyHighscores: { ...def.dailyHighscores, ...(raw.dailyHighscores || {}) },
     daily: { ...def.daily, ...(raw.daily || {}) },
   };
 
@@ -114,7 +234,7 @@ export function migrateSave(raw) {
 }
 
 /**
- * LocalStorage persistence wrapper with safe error handling.
+ * LocalStorage persistence wrapper with v2 schema, player-name leaderboard, and JSON export/import.
  */
 export class Storage {
   constructor(key = SAVE_KEY) {
@@ -143,10 +263,22 @@ export class Storage {
     }
   }
 
-  /**
-   * Grant daily free Hay Sled top-up (at least 3 per day).
-   * @param {string} todayIso - YYYY-MM-DD
-   */
+  exportJSON() {
+    return JSON.stringify(this.data, null, 2);
+  }
+
+  importJSON(jsonText) {
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!parsed || typeof parsed !== 'object') return false;
+      this.data = migrateSave(parsed);
+      this.save();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   refreshDailySleds(todayIso) {
     if (this.data.daily.lastSledResetDate !== todayIso) {
       this.data.daily.lastSledResetDate = todayIso;
@@ -159,11 +291,21 @@ export class Storage {
   }
 
   /**
-   * Record a finished run into highscores (top 10) and lifetime stats.
-   * @param {{ score: number, distance: number, feathers: number, bestCombo: number, skin: string }} run
-   * @returns {boolean} true if new all-time high score
+   * Check whether a score qualifies for the Top 10 leaderboard.
+   * @param {number} score
+   * @returns {boolean}
    */
-  recordRun(run) {
+  qualifiesForTop10(score) {
+    if (score <= 0) return false;
+    if (this.data.highscores.length < BALANCE.LEADERBOARD_MAX) return true;
+    const lowest = this.data.highscores[this.data.highscores.length - 1];
+    return score > lowest.score;
+  }
+
+  /**
+   * Record lifetime stats for a finished run; returns { isNewRecord, qualifiesTop10, entry }.
+   */
+  recordRun(run, defaultName = 'Player') {
     const isNewRecord = run.score > this.data.stats.bestScore && run.score > 0;
     if (isNewRecord) {
       this.data.stats.bestScore = run.score;
@@ -174,18 +316,64 @@ export class Storage {
     if (run.bestCombo > this.data.stats.bestCombo) {
       this.data.stats.bestCombo = run.bestCombo;
     }
+    const charId = run.characterId || run.skin || 'pip';
+    this.data.stats.characterRuns[charId] = (this.data.stats.characterRuns[charId] || 0) + 1;
 
-    if (run.score > 0) {
-      this.data.highscores.push({
-        score: run.score,
-        distance: Math.floor(run.distance),
-        skin: run.skin,
-        date: new Date().toISOString().slice(0, 10),
-      });
+    const qualifies = this.qualifiesForTop10(run.score);
+    let entry = null;
+    if (qualifies) {
+      const now = Date.now();
+      entry = migrateLeaderboardEntry(
+        {
+          name: this.data.profile.name || defaultName,
+          score: run.score,
+          distance: run.distance,
+          feathers: run.feathers,
+          bestCombo: run.bestCombo,
+          characterId: charId,
+          region: run.region || 'meadow',
+          date: new Date(now).toISOString().slice(0, 10),
+          timestamp: now,
+        },
+        defaultName
+      );
+      this.data.highscores.push(entry);
       this.data.highscores.sort((a, b) => b.score - a.score);
       this.data.highscores = this.data.highscores.slice(0, BALANCE.LEADERBOARD_MAX);
     }
     this.save();
-    return isNewRecord;
+    return { isNewRecord, qualifies, entry };
+  }
+
+  /**
+   * Update the player name on a freshly added leaderboard entry and save as profile name.
+   * @param {object} entry
+   * @param {string} rawName
+   * @param {string} [fallback='Player']
+   */
+  setEntryPlayerName(entry, rawName, fallback = 'Player') {
+    const clean = sanitizePlayerName(rawName, fallback);
+    this.data.profile.name = clean;
+    if (entry) {
+      entry.name = clean;
+    }
+    this.save();
+    return clean;
+  }
+
+  /**
+   * Filter highscores by tab: 'all' | 'today' | 'week'.
+   * @param {'all'|'today'|'week'} tab
+   * @param {number} [nowMs=Date.now()]
+   */
+  getFilteredHighscores(tab = 'all', nowMs = Date.now()) {
+    const list = this.data.highscores || [];
+    if (tab === 'all') return list;
+    const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+    if (tab === 'today') {
+      return list.filter((e) => e.date === todayIso);
+    }
+    const weekAgo = nowMs - 7 * 24 * 60 * 60 * 1000;
+    return list.filter((e) => (e.timestamp || 0) >= weekAgo);
   }
 }

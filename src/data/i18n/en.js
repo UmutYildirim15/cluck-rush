@@ -2,7 +2,6 @@
  * English (en) translation table — source of truth and fallback for all languages.
  */
 export default {
-  // Brand & common
   'game.title': 'Cluck Rush: Chick Escape',
   'game.subtitle': 'Outrun Madam Cluck across the farm!',
   'common.back': 'Back',
@@ -20,8 +19,6 @@ export default {
   'common.new_record': 'NEW RECORD!',
   'common.loading': 'Warming up the coop...',
   'common.tap_to_start': 'Tap or press Space to run!',
-
-  // Main menu
   'menu.play': 'PLAY',
   'menu.chicks': 'Chicks',
   'menu.shop': 'Shop',
@@ -31,8 +28,6 @@ export default {
   'menu.leaderboard': 'Leaderboard',
   'menu.best_score': 'Best: {score}',
   'menu.rank': 'Rank {rank}: {name}',
-
-  // HUD
   'hud.score': 'Score',
   'hud.best': 'Best',
   'hud.combo': 'COMBO ×{mult}',
@@ -42,22 +37,16 @@ export default {
   'hud.pause': 'Pause',
   'hud.danger_warning': 'INCOMING HERD!',
   'hud.rank_mult': '×{mult}',
-
-  // Pause
   'pause.title': 'Paused',
   'pause.resume': 'Resume',
   'pause.restart': 'Restart',
   'pause.menu': 'Main Menu',
   'pause.settings': 'Settings',
-
-  // Revive
   'revive.title': 'Caught by Madam Cluck!',
   'revive.prompt': 'Revive with Golden Eggs?',
-  'revive.button': 'Revive ({cost} 🥚)',
+  'revive.button': 'Revive ({cost})',
   'revive.skip': 'No thanks',
   'revive.not_enough': 'Not enough Golden Eggs',
-
-  // Game Over
   'gameover.title': 'Run Complete!',
   'gameover.score': 'Score',
   'gameover.best': 'Best Score',
@@ -72,16 +61,12 @@ export default {
   'gameover.mystery_egg': 'Open Mystery Egg!',
   'gameover.mystery_reward_eggs': '+{amount} Golden Eggs!',
   'gameover.mystery_reward_sled': '+{amount} Hay Sled charges!',
-
-  // Chicks (brand names Pip, Spark, Cloud, Dusty, Neon stay unlocalized; descriptions localized)
   'chicks.title': 'Choose Your Chick',
   'chicks.pip.desc': 'Classic sunny farm chick with bouncy yellow fluff.',
   'chicks.spark.desc': 'Punk rocker chick with a fiery spiky crest and goggles.',
   'chicks.cloud.desc': 'Fluffy white professor chick with round glasses and a bow tie.',
   'chicks.dusty.desc': 'Mysterious dark cowboy chick sporting a hat and bandana.',
   'chicks.neon.desc': 'Holographic rainbow chick with shades and glowing wing tips.',
-
-  // Power-ups & Shop
   'shop.title': 'Farm Shop',
   'shop.upgrades': 'Power-Up Upgrades',
   'shop.consumables': 'Hay Sled Pack',
@@ -97,10 +82,8 @@ export default {
   'powerup.doubleYolk.desc': 'Doubles all score earned while active.',
   'powerup.sled': 'Hay Sled',
   'powerup.sled.desc': 'Absorbs one crash or stumble for 30 seconds.',
-
-  // Missions & Ranks
   'missions.title': 'Farm Missions',
-  'missions.set_reward': 'Complete all 3 for Rank +1 & +{eggs} 🥚',
+  'missions.set_reward': 'Complete all 3 for Rank +1 & +{eggs} Golden Eggs',
   'missions.completed': 'Done!',
   'missions.collect_feathers': 'Collect {target} feathers in runs',
   'missions.reach_combo': 'Reach a ×{target} combo',
@@ -111,8 +94,6 @@ export default {
   'missions.use_wings': 'Use Wing Boost {target} times',
   'missions.use_sled': 'Activate Hay Sled {target} times',
   'missions.score_single': 'Score {target} in a single run',
-
-  // Rank names (cycles/scales up to 30)
   'rank.1': 'Egg',
   'rank.2': 'Cracked Egg',
   'rank.3': 'Hatchling',
@@ -133,29 +114,21 @@ export default {
   'rank.18': 'Sky Flapper',
   'rank.19': 'Farm Legend',
   'rank.20': 'Coop Boss',
-
-  // Daily
   'daily.title': 'Daily Rewards',
   'daily.word_hunt': 'Daily Letter Hunt',
   'daily.word': 'CLUCK',
-  'daily.word_desc': 'Collect the letters of "{word}" during runs for +{eggs} 🥚!',
+  'daily.word_desc': 'Collect the letters of "{word}" during runs for +{eggs} Golden Eggs!',
   'daily.word_done': "Today's word completed!",
   'daily.calendar': '7-Day Feed Calendar',
   'daily.day': 'Day {day}',
   'daily.claim': 'Claim',
   'daily.claimed': 'Claimed',
-
-  // Leaderboard
   'leaderboard.title': 'Top Runs',
   'leaderboard.empty': 'No runs recorded yet. Hit Play!',
-
-  // Tours (Times of Day)
   'tour.sunrise': 'Sunrise Farm',
   'tour.noon': 'Noon Fields',
   'tour.sunset': 'Sunset Harvest',
   'tour.night': 'Moonlit Coop',
-
-  // Settings
   'settings.title': 'Settings',
   'settings.master_volume': 'Master Volume',
   'settings.music_volume': 'Music Volume',
@@ -171,10 +144,20 @@ export default {
   'settings.control_hints': 'Control Hints',
   'settings.on': 'On',
   'settings.off': 'Off',
-
-  // Tutorial
   'tutorial.lane': 'Swipe Left / Right (or ← →) to switch lanes!',
   'tutorial.jump': 'Swipe Up (or ↑ / Space) to jump over hay bales!',
   'tutorial.roll': 'Swipe Down (or ↓) to roll under beams!',
   'tutorial.feathers': 'Collect feathers fast to build your COMBO multiplier!',
+  'hud.speed_surge': 'SPEED SURGE!',
+  'menu.drag_to_rotate': 'Drag to rotate, tap for emote',
+  'settings.high_contrast': 'High-Contrast Player',
+  'settings.profile_name': 'Player Name',
+  'leaderboard.enter_name': 'Top 10! Enter your name:',
+  'leaderboard.player_default': 'Player',
+  'leaderboard.tab_all': 'All-Time',
+  'leaderboard.tab_today': 'Today',
+  'leaderboard.tab_week': 'This Week',
+  'leaderboard.save_name': 'Save Name',
+  'leaderboard.skip': 'Skip',
+  'leaderboard.edit_profile': 'Edit Name',
 };

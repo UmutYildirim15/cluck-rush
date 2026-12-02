@@ -21,10 +21,13 @@ export const BALANCE = {
   SWIPE_THRESHOLD_PX: 30,
   DOUBLE_TAP_MS: 280,
 
-  // Speed & movement
+  // Speed & movement (V2 distance-driven saturating curve)
   SPEED_START: 14,
-  SPEED_ACCEL: 0.08,
-  SPEED_MAX: 34,
+  SPEED_MAX: 50,
+  SPEED_DIST_CONST: 3000, // meters: speed(d) = SPEED_MAX - (SPEED_MAX - SPEED_START) * exp(-d / 3000)
+  SPEED_SURGE_INTERVAL: 1200, // meters
+  SPEED_SURGE_DURATION: 6, // seconds
+  SPEED_SURGE_MULT: 1.12,
   GRAVITY: -38,
   JUMP_VELOCITY: 13,
   BOOTS_JUMP_VELOCITY: 19,
@@ -53,15 +56,17 @@ export const BALANCE = {
   SIDE_SCRAPE_TOLERANCE: 0.15,
   NEAR_MISS_MARGIN: 0.3,
 
-  // Collision & Chase (Giant Hen)
+  // Collision & Chase (Giant Hen — V2 reduced footprint & occlusion guard)
   STUMBLE_INVULN_TIME: 0.6,
   STUMBLE_RECOVER_TIME: 25,
-  HEN_GAP_START: 10,
-  HEN_GAP_STUMBLE: 4.5,
+  HEN_GAP_START: 14,
+  HEN_GAP_STUMBLE: 7,
   HEN_GAP_CLOSE_DURATION: 0.3,
-  HEN_GAP_CAUGHT: 1.5,
-  HEN_GAP_FLY_MAX: 24,
-  HEN_SCALE: 6,
+  HEN_GAP_CAUGHT: 1.8,
+  HEN_GAP_FLY_MAX: 28,
+  HEN_SCALE: 3.5,
+  HEN_SCREEN_BUDGET_NORMAL: 0.14,
+  HEN_SCREEN_BUDGET_STUMBLE: 0.22,
 
   // Herd back heights (topY) & dimensions
   HERD_HEIGHTS: {
@@ -139,14 +144,18 @@ export const BALANCE = {
   TOUR_DURATION_SEC: 90,
   TOUR_TRANSITION_SEC: 8,
 
-  // Camera
+  // Camera (V2 elevated over-the-hen framing + wider speed FOV)
   CAMERA_FOV_MIN: 62,
-  CAMERA_FOV_MAX: 72,
-  CAMERA_BASE_Y: 4.2,
-  CAMERA_BASE_Z: 7.5,
-  CAMERA_LOOK_Y: 1.2,
-  CAMERA_LOOK_Z: -8,
+  CAMERA_FOV_MAX: 78,
+  CAMERA_BASE_Y: 4.9,
+  CAMERA_BASE_Z: 9.4,
+  CAMERA_LOOK_Y: 1.35,
+  CAMERA_LOOK_Z: -9.5,
   CAMERA_X_FOLLOW: 0.6,
+
+  // Regions (V2)
+  REGION_LENGTH_M: 20000,
+  REGION_TRANSITION_M: 900,
 
   // Ranks & Meta
   MAX_RANK: 30,

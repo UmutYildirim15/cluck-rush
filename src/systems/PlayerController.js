@@ -2,6 +2,20 @@ import { BALANCE } from '../data/balance.js';
 import { clamp, easeOutCubic, lerp } from '../utils/math.js';
 
 /**
+ * Pure V2 distance-driven saturating speed curve (V2_SPEC Section 3.1):
+ *   speed(d) = SPEED_MAX - (SPEED_MAX - SPEED_START) * exp(-d / SPEED_DIST_CONST)
+ * @param {number} distance - meters traveled
+ * @returns {number} speed in units/s
+ */
+export function computeSpeedAtDistance(distance) {
+  const d = Math.max(0, distance);
+  return (
+    BALANCE.SPEED_MAX -
+    (BALANCE.SPEED_MAX - BALANCE.SPEED_START) * Math.exp(-d / BALANCE.SPEED_DIST_CONST)
+  );
+}
+
+/**
  * Pure kinematic controller for the Baby Chick:
  * 3 lanes, smooth ease-out switching, input buffering, coyote time,
  * jump/roll cancellation, fast-fall, edge bump, and floating origin support.
@@ -26,6 +40,9 @@ export class PlayerController {
     this.distance = 0;
     this.speed = BALANCE.SPEED_START;
     this.speedOverride = null;
+    this.surgeTimer = 0;
+    this._nextSurgeDist = BALANCE.SPEED_SURGE_INTERVAL;
+    this.surfaceSpeedMult = 1.0;
 
     // Lane switching interpolation
     this._laneFromX = this.x;
@@ -161,11 +178,23 @@ export class PlayerController {
   update(dt, groundFn = null, nowMs = performance.now()) {
     if (this.isCaught) return 0;
 
-    // Speed ramp
+    // V2 distance-driven saturating speed curve + periodic 6s Speed Surges
     if (this.speedOverride !== null) {
       this.speed = this.speedOverride;
     } else {
-      this.speed = Math.min(BALANCE.SPEED_MAX, this.speed + BALANCE.SPEED_ACCEL * dt);
+      const baseSpeed = computeSpeedAtDistance(this.distance);
+      if (this.distance >= this._nextSurgeDist && this.surgeTimer <= 0) {
+        this.surgeTimer = BALANCE.SPEED_SURGE_DURATION;
+        this._nextSurgeDist += BALANCE.SPEED_SURGE_INTERVAL;
+        this.bus.emit('speed:surge', { distance: this.distance });
+      }
+      let surgeMult = 1;
+      if (this.surgeTimer > 0) {
+        this.surgeTimer = Math.max(0, this.surgeTimer - dt);
+        const env = Math.min(1, this.surgeTimer / 1.2);
+        surgeMult = 1 + (BALANCE.SPEED_SURGE_MULT - 1) * env;
+      }
+      this.speed = baseSpeed * surgeMult * this.surfaceSpeedMult;
     }
     const effectiveSpeed = this.isFlying
       ? this.speed * BALANCE.POWERUPS.wings.speedMult

@@ -29,6 +29,8 @@ import { PowerUpSystem } from '../systems/PowerUpSystem.js';
 import { MissionSystem } from '../systems/MissionSystem.js';
 import { ParticleSystem } from '../systems/Particles.js';
 import { CameraRig } from '../systems/CameraRig.js';
+import { OrbitInspector } from '../systems/OrbitInspector.js';
+import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudget.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
 import { MainMenu } from '../ui/MainMenu.js';
@@ -37,9 +39,11 @@ import { Shop } from '../ui/Shop.js';
 import { Settings } from '../ui/Settings.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { GameOver } from '../ui/GameOver.js';
+import { LeaderboardUI } from '../ui/Leaderboard.js';
 import { MissionsUI } from '../ui/Missions.js';
 import { DailyRewardUI } from '../ui/DailyReward.js';
 import { TutorialUI } from '../ui/Tutorial.js';
+import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
 import { DEFAULT_MENU_TOUR_INDEX, TOURS } from '../data/tours.js';
 import { getSkinById, SKINS } from '../data/skins.js';
@@ -97,8 +101,10 @@ export class Game {
     this.powerups = null;
     this.missions = null;
     this.cameraRig = null;
+    this.orbit = null;
     this.input = null;
     this.audio = new AudioEngine();
+    this.speedLines = new SpeedLinesOverlay();
     this.loop = null;
 
     // UI screens
@@ -110,6 +116,7 @@ export class Game {
     this.settingsUI = null;
     this.pauseMenu = null;
     this.gameOverUI = null;
+    this.leaderboardUI = null;
     this.missionsUI = null;
     this.dailyUI = null;
 
@@ -122,6 +129,11 @@ export class Game {
     this._countdownTimer = 0;
     this._lastCollisionLabel = 'none';
     this._returnToPauseFromSettings = false;
+    this._lastRunEntry = null;
+    this._henScreenPct = 0;
+    this._speedHistory = [];
+    this._speedSampleTimer = 0;
+    this._debugSpeedCanvas = null;
 
     this._fpsEl = null;
     this._vignetteEl = null;
@@ -222,6 +234,14 @@ export class Game {
     this.input = new Input(this.bus, this.canvas);
     this.input.init();
     this.audio.init();
+    this.speedLines.init();
+    this.orbit = new OrbitInspector(this.canvas, {
+      onTapEmote: () => {
+        if (this.chick) this.chick.triggerEmote();
+        this.audio.playJump(false);
+      },
+    });
+    this.orbit.init();
 
     this._bindEvents();
     this._createVignette();
@@ -278,11 +298,14 @@ export class Game {
         this.missions.syncDailyLetters(today, this.i18n.t('daily.word').toUpperCase());
         this.dailyUI.show(this.storage.data, today);
       },
-      onLeaderboard: () => this._showLeaderboardModal(),
+      onLeaderboard: () => {
+        this.mainMenu.hide();
+        this.leaderboardUI.show(this.storage.data.profile.name);
+      },
       onSettings: () => {
         this._returnToPauseFromSettings = false;
         this.mainMenu.hide();
-        this.settingsUI.show(this.storage.data.settings);
+        this.settingsUI.show(this.storage.data.settings, this.storage.data.profile.name);
       },
     });
 
@@ -337,6 +360,9 @@ export class Game {
         this._applySettings(this.storage.data.settings);
         this.storage.save();
       },
+      onProfileName: (rawName) => {
+        this.storage.setEntryPlayerName(null, rawName, this.i18n.t('leaderboard.player_default'));
+      },
       onClose: () => {
         if (this._returnToPauseFromSettings && this.state.is(GameState.PAUSED)) {
           this.pauseMenu.show();
@@ -344,6 +370,13 @@ export class Game {
           this.mainMenu.show(this.storage.data);
         }
       },
+    });
+
+    this.leaderboardUI = new LeaderboardUI(this.uiRoot, this.i18n, {
+      getEntries: (tab) => this.storage.getFilteredHighscores(tab),
+      onSaveProfileName: (rawName) =>
+        this.storage.setEntryPlayerName(null, rawName, this.i18n.t('leaderboard.player_default')),
+      onClose: () => this.mainMenu.show(this.storage.data),
     });
 
     this.pauseMenu = new PauseMenu(this.uiRoot, this.i18n, {
@@ -355,7 +388,7 @@ export class Game {
       onSettings: () => {
         this._returnToPauseFromSettings = true;
         this.pauseMenu.hide();
-        this.settingsUI.show(this.storage.data.settings);
+        this.settingsUI.show(this.storage.data.settings, this.storage.data.profile.name);
       },
       onMenu: () => {
         this.pauseMenu.hide();
@@ -368,6 +401,12 @@ export class Game {
       onSkipRevive: () => this._finishGameOver(),
       onPlayAgain: () => this.startRun(),
       onMenu: () => this.enterMenu(),
+      onSaveName: (rawName) =>
+        this.storage.setEntryPlayerName(
+          this._lastRunEntry,
+          rawName,
+          this.i18n.t('leaderboard.player_default')
+        ),
       onMysteryReward: (reward) => {
         if (reward.type === 'eggs') {
           this.storage.data.wallet.goldenEggs += reward.amount;
@@ -402,76 +441,17 @@ export class Game {
     });
   }
 
-  _showSimpleModal(titleKey, bodyKey) {
-    this.mainMenu.hide();
-    const wrap = document.createElement('div');
-    wrap.className = 'overlay-backdrop';
-    const card = document.createElement('div');
-    card.className = 'modal-card';
-    const h2 = document.createElement('h2');
-    h2.textContent = this.i18n.t(titleKey);
-    const p = document.createElement('p');
-    p.textContent = this.i18n.t(bodyKey, { eggs: BALANCE.MISSION_SET_EGG_REWARD });
-    const btn = document.createElement('button');
-    btn.className = 'btn btn-primary';
-    btn.textContent = this.i18n.t('common.close');
-    btn.addEventListener('click', () => {
-      wrap.remove();
-      this.mainMenu.show(this.storage.data);
-    });
-    card.append(h2, p, btn);
-    wrap.appendChild(card);
-    this.uiRoot.appendChild(wrap);
-  }
-
-  _showLeaderboardModal() {
-    this.mainMenu.hide();
-    const wrap = document.createElement('div');
-    wrap.className = 'overlay-backdrop';
-    const card = document.createElement('div');
-    card.className = 'modal-card';
-    const h2 = document.createElement('h2');
-    h2.textContent = `🏆 ${this.i18n.t('leaderboard.title')}`;
-    card.appendChild(h2);
-
-    const list = this.storage.data.highscores;
-    if (!list.length) {
-      const empty = document.createElement('p');
-      empty.textContent = this.i18n.t('leaderboard.empty');
-      card.appendChild(empty);
-    } else {
-      list.forEach((entry, idx) => {
-        const row = document.createElement('div');
-        row.className = 'setting-row';
-        const left = document.createElement('span');
-        left.textContent = `#${idx + 1} · ${entry.skin}`;
-        const right = document.createElement('strong');
-        right.textContent = `${this.i18n.formatNumber(entry.score)} (${entry.distance}m)`;
-        row.append(left, right);
-        card.appendChild(row);
-      });
-    }
-
-    const btn = document.createElement('button');
-    btn.className = 'btn btn-primary';
-    btn.textContent = this.i18n.t('common.close');
-    btn.addEventListener('click', () => {
-      wrap.remove();
-      this.mainMenu.show(this.storage.data);
-    });
-    card.appendChild(btn);
-    wrap.appendChild(card);
-    this.uiRoot.appendChild(wrap);
-  }
-
   _applySettings(s) {
     if (s.language) {
       this.i18n.setLanguage(s.language);
     }
     this.cameraRig.reduceMotion = Boolean(s.reduceMotion);
+    this.speedLines.reduceMotion = Boolean(s.reduceMotion);
+    if (this.orbit) this.orbit.reduceMotion = Boolean(s.reduceMotion);
+    if (this.chick) this.chick.setHighContrast(Boolean(s.highContrastPlayer));
     const pr = s.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(pr);
-    this.renderer.shadowMap.enabled = s.quality === 'high';
+    this.renderer.shadowMap.enabled = s.quality === 'high' || s.quality === 'ultra';
     this.world.environment.setQuality(s.quality);
     this.world.scenery.setQuality(s.quality);
     this.audio.setVolumes(s);
@@ -557,12 +537,18 @@ export class Game {
     this.bus.on('rank:up', ({ rank, eggsReward }) => {
       this.audio.playRankUp();
       this.score.rankMult = rank;
-      this.hud.showToast(`⭐ RANK ${rank}! +${eggsReward} 🥚`, true);
+      this.hud.showToast(`RANK ${rank}! +${eggsReward}`, true);
     });
 
     this.bus.on('daily:word_complete', ({ word, eggsReward }) => {
       this.audio.playRankUp();
-      this.hud.showToast(`🔤 ${word}! +${eggsReward} 🥚`, true);
+      this.hud.showToast(`${word}! +${eggsReward}`, true);
+    });
+
+    this.bus.on('speed:surge', () => {
+      this.audio.playSpeedSurge();
+      this.cameraRig.pulseFov(5.5);
+      this.hud.showToast(this.i18n.t('hud.speed_surge'), true);
     });
 
     this.bus.on('powerup:start', ({ id }) => {
@@ -640,11 +626,17 @@ export class Game {
     if (!this.state.is(GameState.MENU)) {
       this.state.transition(GameState.MENU);
     }
+    if (this.orbit) {
+      this.orbit.reset();
+      this.orbit.setEnabled(true);
+    }
     this.mainMenu.show(this.storage.data);
   }
 
   startRun() {
+    if (this.orbit) this.orbit.setEnabled(false);
     this.mainMenu.hide();
+    this.leaderboardUI.hide();
     this.chickSelect.hide();
     this.shop.hide();
     this.settingsUI.hide();
@@ -679,6 +671,8 @@ export class Game {
     this.runGoldenEggs = 0;
     this.runMysteryEggs = 0;
     this.revivesUsed = 0;
+    this._speedHistory = [BALANCE.SPEED_START];
+    this._speedSampleTimer = 0;
     this._lastCollisionLabel = 'none';
     this.spawner.reset();
     this.feathers.spawnLine(1, -6, 6, 0.9, 2.0, false);
@@ -786,13 +780,20 @@ export class Game {
     stumbleBtn.textContent = 'Stumble';
     stumbleBtn.addEventListener('click', () => this._applyStumble('debug'));
     const eggBtn = document.createElement('button');
-    eggBtn.textContent = '+100🥚';
+    eggBtn.textContent = '+100 Eggs';
     eggBtn.addEventListener('click', () => {
       this.storage.data.wallet.goldenEggs += 100;
       this.storage.save();
     });
     toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn);
     panel.appendChild(toggleRow);
+
+    const speedGraph = document.createElement('canvas');
+    speedGraph.className = 'debug-speed-graph';
+    speedGraph.width = 230;
+    speedGraph.height = 36;
+    panel.appendChild(speedGraph);
+    this._debugSpeedCanvas = speedGraph;
 
     const puRow = document.createElement('div');
     puRow.className = 'debug-row';
@@ -939,13 +940,17 @@ export class Game {
 
   _finishGameOver() {
     this.hud.setVisible(false);
-    const isNewRecord = this.storage.recordRun({
-      score: this.score.displayScore,
-      distance: this.score.distance,
-      feathers: this.score.feathersCollected,
-      bestCombo: this.combo.bestMultiplier,
-      skin: this.storage.data.skins.selected,
-    });
+    const { isNewRecord, qualifies, entry } = this.storage.recordRun(
+      {
+        score: this.score.displayScore,
+        distance: this.score.distance,
+        feathers: this.score.feathersCollected,
+        bestCombo: this.combo.bestMultiplier,
+        characterId: this.storage.data.skins.selected,
+      },
+      this.i18n.t('leaderboard.player_default')
+    );
+    this._lastRunEntry = entry;
     this.state.transition(GameState.GAMEOVER);
     this.gameOverUI.showSummary({
       score: this.score.displayScore,
@@ -957,6 +962,8 @@ export class Game {
       mysteryEggs: this.runMysteryEggs,
       cause: this._caughtCause,
       isNewRecord,
+      qualifiesTop10: qualifies,
+      profileName: this.storage.data.profile.name,
     });
   }
 
@@ -1073,7 +1080,7 @@ export class Game {
 
       this.letterPickups.update(dt, this.player, (ch) => {
         this.missions.collectLetter(ch, targetWord);
-        this.hud.showToast(`🔤 ${ch}`, false);
+        this.hud.showToast(ch, false);
       });
 
       this.combo.update(dt);
@@ -1108,15 +1115,41 @@ export class Game {
       this.chase.update(dt, false);
     }
 
+    const speedRatio = Math.max(
+      0,
+      Math.min(
+        1,
+        (this.player.speed - BALANCE.SPEED_START) / (BALANCE.SPEED_MAX - BALANCE.SPEED_START)
+      )
+    );
     this.audio.setMode(
       this.state.is(GameState.RUNNING)
         ? 'run'
         : this.state.is(GameState.PAUSED)
           ? 'paused'
           : 'menu',
-      (this.player.speed - BALANCE.SPEED_START) / (BALANCE.SPEED_MAX - BALANCE.SPEED_START)
+      speedRatio
     );
     this.audio.update(dt);
+    this.speedLines.update(
+      dt,
+      this.state.is(GameState.RUNNING)
+        ? Math.min(1, speedRatio + (this.player.surgeTimer > 0 ? 0.35 : 0))
+        : 0
+    );
+
+    if (this.state.is(GameState.RUNNING)) {
+      this._speedSampleTimer += dt;
+      if (this._speedSampleTimer >= 0.5) {
+        this._speedSampleTimer = 0;
+        this._speedHistory.push(this.player.speed);
+        if (this._speedHistory.length > 80) this._speedHistory.shift();
+      }
+    }
+
+    if (this.orbit && isMenu) {
+      this.orbit.update(dt);
+    }
 
     this.world.update(dt, this.player.z);
     this.chick.update(dt, this.player.getVisualState(isMenu, this.powerups.isWingsBlinking));
@@ -1129,6 +1162,22 @@ export class Game {
       dangerRatio: this.chase.dangerRatio,
       isMenu,
     });
+
+    // V2 Occlusion guard & screen-space budget check
+    if (this.state.is(GameState.RUNNING) && this.giantHen.group.visible) {
+      const henBox = projectScreenBox(this.giantHen.group, this.camera);
+      const chickBox = projectScreenBox(this.chick.group, this.camera);
+      const budget =
+        this.chase.stumbleTimer > 0
+          ? BALANCE.HEN_SCREEN_BUDGET_STUMBLE
+          : BALANCE.HEN_SCREEN_BUDGET_NORMAL;
+      const evalRes = evaluateHenScreenBudget(henBox, chickBox, budget);
+      this._henScreenPct = Math.round(evalRes.heightPct * 100);
+      this.giantHen.setOcclusionOffset(evalRes.suggestedOffsetX);
+    } else {
+      this._henScreenPct = 0;
+      this.giantHen.setOcclusionOffset(0);
+    }
     this.rooster.update(dt, {
       active: this.chase.roosterActive || this.chase.caught,
       caught: this.chase.caught,
@@ -1150,6 +1199,7 @@ export class Game {
 
     this.cameraRig.update(dt, {
       mode: isMenu ? 'menu' : 'run',
+      orbitPos: isMenu && this.orbit ? this.orbit.getCameraPosition(this.player.z) : null,
       x: this.player.x,
       y: this.player.y,
       z: this.player.z,
@@ -1173,8 +1223,29 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | State: ${this.state.current} | Score: ${this.score.displayScore}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Spd: ${this.player.speed.toFixed(1)} u/s | HenH: ${this._henScreenPct}% | Dist: ${Math.floor(this.player.distance)}m`;
+      this._drawSpeedGraph();
     }
+  }
+
+  _drawSpeedGraph() {
+    if (!this._debugSpeedCanvas || this._speedHistory.length < 2) return;
+    const ctx = this._debugSpeedCanvas.getContext('2d');
+    const w = this._debugSpeedCanvas.width;
+    const h = this._debugSpeedCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < this._speedHistory.length; i += 1) {
+      const x = (i / (this._speedHistory.length - 1)) * w;
+      const norm =
+        (this._speedHistory[i] - BALANCE.SPEED_START) / (BALANCE.SPEED_MAX - BALANCE.SPEED_START);
+      const y = h - 4 - Math.max(0, Math.min(1, norm)) * (h - 8);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   }
 
   _onResize() {
@@ -1194,6 +1265,8 @@ export class Game {
   dispose() {
     if (this.loop) this.loop.stop();
     if (this.input) this.input.dispose();
+    if (this.orbit) this.orbit.dispose();
+    if (this.speedLines) this.speedLines.dispose();
     if (this.audio) this.audio.dispose();
     if (this.tutorialUI) this.tutorialUI.dispose();
     window.removeEventListener('resize', this._onResize);

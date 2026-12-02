@@ -1,14 +1,10 @@
 import { BALANCE } from '../data/balance.js';
+import { setIconLabel } from './Icons.js';
 
 /**
- * Farm Missions modal showing current Chick Rank (multiplier) and 3 active missions.
+ * Farm Missions modal (zero emojis, SVG icons).
  */
 export class MissionsUI {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onClose: () => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -25,15 +21,20 @@ export class MissionsUI {
     card.className = 'modal-card modal-wide';
 
     const h2 = document.createElement('h2');
-    h2.textContent = `📋 ${this.i18n.t('missions.title')}`;
+    h2.className = 'title-with-icon';
+    setIconLabel(h2, 'missions', this.i18n.t('missions.title'));
 
     const rankKey = `rank.${Math.min(saveData.rank, 20)}`;
     const rankBanner = document.createElement('div');
     rankBanner.className = 'new-record-badge';
-    rankBanner.textContent = `${this.i18n.t('menu.rank', {
-      rank: saveData.rank,
-      name: this.i18n.t(rankKey),
-    })} (×${saveData.rank})`;
+    setIconLabel(
+      rankBanner,
+      'star',
+      `${this.i18n.t('menu.rank', {
+        rank: saveData.rank,
+        name: this.i18n.t(rankKey),
+      })} (×${saveData.rank})`
+    );
 
     const rewardNote = document.createElement('small');
     rewardNote.textContent = this.i18n.t('missions.set_reward', {
@@ -51,9 +52,12 @@ export class MissionsUI {
       const label = document.createElement('span');
       label.textContent = this.i18n.t(m.key, { target: m.target });
       const status = document.createElement('strong');
-      status.textContent = m.completed
-        ? `✓ ${this.i18n.t('missions.completed')}`
-        : `${Math.floor(m.progress * 10) / 10} / ${m.target}`;
+      status.className = 'inline-icon-text';
+      if (m.completed) {
+        setIconLabel(status, 'check', this.i18n.t('missions.completed'));
+      } else {
+        status.textContent = `${Math.floor(m.progress * 10) / 10} / ${m.target}`;
+      }
       top.append(label, status);
 
       const bar = document.createElement('div');
@@ -70,7 +74,7 @@ export class MissionsUI {
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-primary';
-    closeBtn.textContent = this.i18n.t('common.close');
+    setIconLabel(closeBtn, 'close', this.i18n.t('common.close'));
     closeBtn.addEventListener('click', () => {
       this.hide();
       this.cb.onClose();

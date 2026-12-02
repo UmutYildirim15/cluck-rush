@@ -1,12 +1,9 @@
+import { setIconLabel } from './Icons.js';
+
 /**
- * Pause Menu modal + 3-2-1 Resume Countdown banner.
+ * Pause Menu modal + 3-2-1 Resume Countdown banner (zero emojis, SVG icons).
  */
 export class PauseMenu {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onResume: () => void, onRestart: () => void, onMenu: () => void, onSettings: () => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -24,26 +21,27 @@ export class PauseMenu {
     card.className = 'modal-card';
 
     const h2 = document.createElement('h2');
-    h2.textContent = `⏸ ${this.i18n.t('pause.title')}`;
+    h2.className = 'title-with-icon';
+    setIconLabel(h2, 'pause', this.i18n.t('pause.title'));
 
     const resumeBtn = document.createElement('button');
     resumeBtn.className = 'btn btn-success';
-    resumeBtn.textContent = `▶ ${this.i18n.t('pause.resume')}`;
+    setIconLabel(resumeBtn, 'play', this.i18n.t('pause.resume'));
     resumeBtn.addEventListener('click', () => this.cb.onResume());
 
     const restartBtn = document.createElement('button');
     restartBtn.className = 'btn btn-primary';
-    restartBtn.textContent = `↻ ${this.i18n.t('pause.restart')}`;
+    setIconLabel(restartBtn, 'refresh', this.i18n.t('pause.restart'));
     restartBtn.addEventListener('click', () => this.cb.onRestart());
 
     const settingsBtn = document.createElement('button');
     settingsBtn.className = 'btn btn-secondary';
-    settingsBtn.textContent = `⚙️ ${this.i18n.t('pause.settings')}`;
+    setIconLabel(settingsBtn, 'settings', this.i18n.t('pause.settings'));
     settingsBtn.addEventListener('click', () => this.cb.onSettings());
 
     const menuBtn = document.createElement('button');
     menuBtn.className = 'btn btn-secondary';
-    menuBtn.textContent = `🏠 ${this.i18n.t('pause.menu')}`;
+    setIconLabel(menuBtn, 'home', this.i18n.t('pause.menu'));
     menuBtn.addEventListener('click', () => this.cb.onMenu());
 
     card.append(h2, resumeBtn, restartBtn, settingsBtn, menuBtn);

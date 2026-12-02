@@ -1,23 +1,18 @@
 import { BALANCE } from '../data/balance.js';
+import { createIcon, setIconLabel } from './Icons.js';
 
 const POWERUP_IDS = [
-  { id: 'wings', icon: '🪽' },
-  { id: 'magnet', icon: '🧲' },
-  { id: 'boots', icon: '👢' },
-  { id: 'doubleYolk', icon: '🥚' },
-  { id: 'sled', icon: '🛷' },
+  { id: 'wings', icon: 'wings' },
+  { id: 'magnet', icon: 'magnet' },
+  { id: 'boots', icon: 'boots' },
+  { id: 'doubleYolk', icon: 'golden-egg' },
+  { id: 'sled', icon: 'sled' },
 ];
 
 /**
- * Farm Shop modal: Power-Up duration upgrades (Lv 1..5) and Hay Sled Charge Packs.
- * Uses Golden Eggs exclusively (no real-money purchases, feathers are never currency).
+ * Farm Shop modal (zero emojis, SVG icons).
  */
 export class Shop {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onUpgrade: (id: string) => boolean, onBuySleds: () => boolean, onClose: () => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -36,10 +31,15 @@ export class Shop {
     const top = document.createElement('div');
     top.className = 'modal-header-row';
     const h2 = document.createElement('h2');
-    h2.textContent = `🛒 ${this.i18n.t('shop.title')}`;
+    h2.className = 'title-with-icon';
+    setIconLabel(h2, 'shop', this.i18n.t('shop.title'));
+
     const eggs = document.createElement('div');
     eggs.className = 'hud-pill';
-    eggs.textContent = `🥚 ${this.i18n.formatNumber(saveData.wallet.goldenEggs)}`;
+    eggs.appendChild(createIcon('golden-egg', 'cr-icon cr-icon-gold'));
+    const eggTxt = document.createElement('span');
+    eggTxt.textContent = this.i18n.formatNumber(saveData.wallet.goldenEggs);
+    eggs.appendChild(eggTxt);
     top.append(h2, eggs);
     card.appendChild(top);
 
@@ -49,7 +49,12 @@ export class Shop {
     const sledMeta = document.createElement('div');
     sledMeta.className = 'shop-item-meta';
     const sledTitle = document.createElement('strong');
-    sledTitle.textContent = `🛷 ${this.i18n.t('shop.consumables')} (${this.i18n.t('shop.sled_owned', { count: saveData.wallet.sledCharges })})`;
+    sledTitle.className = 'inline-icon-text';
+    setIconLabel(
+      sledTitle,
+      'sled',
+      `${this.i18n.t('shop.consumables')} (${this.i18n.t('shop.sled_owned', { count: saveData.wallet.sledCharges })})`
+    );
     const sledDesc = document.createElement('small');
     sledDesc.textContent = this.i18n.t('shop.sled_pack_desc', {
       amount: BALANCE.POWERUPS.sled.packAmount,
@@ -59,7 +64,7 @@ export class Shop {
     const sledPrice = BALANCE.POWERUPS.sled.packPrice;
     const sledBtn = document.createElement('button');
     sledBtn.className = 'btn btn-primary btn-sm';
-    sledBtn.textContent = `${sledPrice} 🥚`;
+    setIconLabel(sledBtn, 'golden-egg', String(sledPrice));
     sledBtn.disabled = saveData.wallet.goldenEggs < sledPrice;
     sledBtn.addEventListener('click', () => {
       if (this.cb.onBuySleds()) this.show(saveData);
@@ -81,16 +86,23 @@ export class Shop {
       const meta = document.createElement('div');
       meta.className = 'shop-item-meta';
       const title = document.createElement('strong');
-      title.textContent = `${pu.icon} ${this.i18n.t(`powerup.${pu.id}`)} · ${this.i18n.t('common.level', { level: lvl })} (${dur}s)`;
+      title.className = 'inline-icon-text';
+      setIconLabel(
+        title,
+        pu.icon,
+        `${this.i18n.t(`powerup.${pu.id}`)} · ${this.i18n.t('common.level', { level: lvl })} (${dur}s)`
+      );
       const desc = document.createElement('small');
       desc.textContent = this.i18n.t(`powerup.${pu.id}.desc`);
       meta.append(title, desc);
 
       const btn = document.createElement('button');
       btn.className = isMax ? 'btn btn-secondary btn-sm' : 'btn btn-success btn-sm';
-      btn.textContent = isMax
-        ? this.i18n.t('common.max')
-        : `${this.i18n.t('common.upgrade')} (${cost} 🥚)`;
+      if (isMax) {
+        btn.textContent = this.i18n.t('common.max');
+      } else {
+        setIconLabel(btn, 'golden-egg', `${this.i18n.t('common.upgrade')} (${cost})`);
+      }
       btn.disabled = isMax || saveData.wallet.goldenEggs < cost;
       btn.addEventListener('click', () => {
         if (this.cb.onUpgrade(pu.id)) this.show(saveData);
@@ -102,7 +114,7 @@ export class Shop {
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-secondary';
-    closeBtn.textContent = this.i18n.t('common.close');
+    setIconLabel(closeBtn, 'close', this.i18n.t('common.close'));
     closeBtn.addEventListener('click', () => {
       this.hide();
       this.cb.onClose();

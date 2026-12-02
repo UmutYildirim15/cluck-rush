@@ -1,14 +1,11 @@
 import { MysteryEggManager } from '../entities/MysteryEgg.js';
+import { setIconLabel } from './Icons.js';
 
 /**
- * Revive screen (5s countdown + Golden Egg cost) and Game Over summary screen.
+ * Revive screen (5s countdown) and Game Over summary screen with Top-10 Player Name entry.
+ * Zero emojis; all icons via SVG sprite; all user text via textContent.
  */
 export class GameOver {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {{ onRevive: () => void, onSkipRevive: () => void, onPlayAgain: () => void, onMenu: () => void, onMysteryReward: (reward: object) => void }} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -17,10 +14,6 @@ export class GameOver {
     this._reviveTimerEl = null;
   }
 
-  /**
-   * Show the 5-second Revive prompt before Game Over.
-   * @param {{ cost: number, goldenEggs: number, secondsLeft: number }} info
-   */
   showRevive(info) {
     this.hide();
     const wrap = document.createElement('div');
@@ -43,7 +36,7 @@ export class GameOver {
     const canAfford = info.goldenEggs >= info.cost;
     const reviveBtn = document.createElement('button');
     reviveBtn.className = 'btn btn-success';
-    reviveBtn.textContent = this.i18n.t('revive.button', { cost: info.cost });
+    setIconLabel(reviveBtn, 'golden-egg', this.i18n.t('revive.button', { cost: info.cost }));
     reviveBtn.disabled = !canAfford;
     reviveBtn.addEventListener('click', () => this.cb.onRevive());
 
@@ -71,10 +64,6 @@ export class GameOver {
     }
   }
 
-  /**
-   * Show final run summary with optional New Record badge and Mystery Egg opener.
-   * @param {object} summary
-   */
   showSummary(summary) {
     this.hide();
     const wrap = document.createElement('div');
@@ -90,7 +79,7 @@ export class GameOver {
     if (summary.isNewRecord) {
       const badge = document.createElement('div');
       badge.className = 'new-record-badge';
-      badge.textContent = `🏆 ${this.i18n.t('common.new_record')}`;
+      setIconLabel(badge, 'trophy', this.i18n.t('common.new_record'));
       card.appendChild(badge);
     }
 
@@ -100,6 +89,46 @@ export class GameOver {
       summary.cause === 'crash' ? 'gameover.cause_crash' : 'gameover.cause_stumble'
     );
     card.appendChild(causeP);
+
+    // Top-10 Player Name Entry (V2_SPEC Section 14.3 — fixes F4!)
+    if (summary.qualifiesTop10) {
+      const nameBox = document.createElement('div');
+      nameBox.className = 'name-entry-box';
+      const lbl = document.createElement('label');
+      lbl.textContent = this.i18n.t('leaderboard.enter_name');
+
+      const inputRow = document.createElement('div');
+      inputRow.className = 'name-entry-row';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 16;
+      input.className = 'text-input';
+      input.value = summary.profileName || '';
+      input.placeholder = this.i18n.t('leaderboard.player_default');
+
+      const saveBtn = document.createElement('button');
+      saveBtn.className = 'btn btn-success btn-sm';
+      setIconLabel(saveBtn, 'check', this.i18n.t('leaderboard.save_name'));
+
+      const confirmName = () => {
+        if (this.cb.onSaveName) {
+          const saved = this.cb.onSaveName(input.value);
+          input.value = saved;
+        }
+        saveBtn.disabled = true;
+        input.disabled = true;
+      };
+      saveBtn.addEventListener('click', confirmName);
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') confirmName();
+      });
+
+      inputRow.append(input, saveBtn);
+      nameBox.append(lbl, inputRow);
+      card.appendChild(nameBox);
+    }
 
     const grid = document.createElement('div');
     grid.className = 'summary-grid';
@@ -112,7 +141,7 @@ export class GameOver {
       ],
       [this.i18n.t('gameover.feathers'), this.i18n.formatNumber(summary.feathers)],
       [this.i18n.t('gameover.best_combo'), `×${summary.bestCombo}`],
-      [this.i18n.t('gameover.eggs_earned'), `+${summary.eggsEarned} 🥚`],
+      [this.i18n.t('gameover.eggs_earned'), `+${summary.eggsEarned}`],
     ];
     for (const [label, val] of rows) {
       const cell = document.createElement('div');
@@ -130,7 +159,7 @@ export class GameOver {
       let remaining = summary.mysteryEggs;
       const mBtn = document.createElement('button');
       mBtn.className = 'btn btn-success';
-      mBtn.textContent = `🎁 ${this.i18n.t('gameover.mystery_egg')} (${remaining})`;
+      setIconLabel(mBtn, 'mystery-egg', `${this.i18n.t('gameover.mystery_egg')} (${remaining})`);
       mBtn.addEventListener('click', () => {
         const reward = MysteryEggManager.rollReward();
         this.cb.onMysteryReward(reward);
@@ -140,9 +169,9 @@ export class GameOver {
             ? this.i18n.t('gameover.mystery_reward_eggs', { amount: reward.amount })
             : this.i18n.t('gameover.mystery_reward_sled', { amount: reward.amount });
         if (remaining > 0) {
-          mBtn.textContent = `${text} · 🎁 (${remaining})`;
+          setIconLabel(mBtn, 'mystery-egg', `${text} (${remaining})`);
         } else {
-          mBtn.textContent = `✨ ${text}`;
+          setIconLabel(mBtn, 'star', text);
           mBtn.disabled = true;
         }
       });
@@ -153,12 +182,12 @@ export class GameOver {
     row.className = 'btn-row';
     const retryBtn = document.createElement('button');
     retryBtn.className = 'btn btn-primary';
-    retryBtn.textContent = `▶ ${this.i18n.t('gameover.play_again')}`;
+    setIconLabel(retryBtn, 'play', this.i18n.t('gameover.play_again'));
     retryBtn.addEventListener('click', () => this.cb.onPlayAgain());
 
     const menuBtn = document.createElement('button');
     menuBtn.className = 'btn btn-secondary';
-    menuBtn.textContent = `🏠 ${this.i18n.t('gameover.menu')}`;
+    setIconLabel(menuBtn, 'home', this.i18n.t('gameover.menu'));
     menuBtn.addEventListener('click', () => this.cb.onMenu());
 
     row.append(retryBtn, menuBtn);

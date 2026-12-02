@@ -1,12 +1,9 @@
+import { createIcon, setIconLabel } from './Icons.js';
+
 /**
- * Main Menu overlay shown over the live 3D sunset farm with the chick idling.
+ * Main Menu overlay (V2: farm-signage aesthetic, zero emojis, SVG icons, orbit hint).
  */
 export class MainMenu {
-  /**
-   * @param {HTMLElement} root
-   * @param {import('../core/I18n.js').I18n} i18n
-   * @param {object} callbacks
-   */
   constructor(root, i18n, callbacks) {
     this.root = root;
     this.i18n = i18n;
@@ -14,9 +11,6 @@ export class MainMenu {
     this.el = null;
   }
 
-  /**
-   * @param {object} saveData
-   */
   show(saveData) {
     this.hide();
     const wrap = document.createElement('div');
@@ -29,24 +23,35 @@ export class MainMenu {
     const rankKey = `rank.${Math.min(saveData.rank, 20)}`;
     const rankPill = document.createElement('div');
     rankPill.className = 'hud-pill';
-    rankPill.textContent = this.i18n.t('menu.rank', {
-      rank: saveData.rank,
-      name: this.i18n.t(rankKey),
-    });
+    setIconLabel(
+      rankPill,
+      'star',
+      this.i18n.t('menu.rank', {
+        rank: saveData.rank,
+        name: this.i18n.t(rankKey),
+      })
+    );
 
     const bestPill = document.createElement('div');
     bestPill.className = 'hud-pill';
-    bestPill.textContent = this.i18n.t('menu.best_score', {
-      score: this.i18n.formatNumber(saveData.stats.bestScore),
-    });
+    setIconLabel(
+      bestPill,
+      'trophy',
+      this.i18n.t('menu.best_score', {
+        score: this.i18n.formatNumber(saveData.stats.bestScore),
+      })
+    );
 
     const eggPill = document.createElement('div');
     eggPill.className = 'hud-pill';
-    eggPill.textContent = `🥚 ${this.i18n.formatNumber(saveData.wallet.goldenEggs)}`;
+    eggPill.appendChild(createIcon('golden-egg', 'cr-icon cr-icon-gold'));
+    const eggTxt = document.createElement('span');
+    eggTxt.textContent = this.i18n.formatNumber(saveData.wallet.goldenEggs);
+    eggPill.appendChild(eggTxt);
 
     topBar.append(rankPill, bestPill, eggPill);
 
-    // Center hero title
+    // Center title (leaves middle clear for free 3D character orbit inspection!)
     const hero = document.createElement('div');
     hero.className = 'menu-hero';
     const h1 = document.createElement('h1');
@@ -61,31 +66,35 @@ export class MainMenu {
     const footer = document.createElement('div');
     footer.className = 'menu-footer';
 
+    const hint = document.createElement('div');
+    hint.className = 'orbit-hint';
+    hint.textContent = this.i18n.t('menu.drag_to_rotate');
+
     const playBtn = document.createElement('button');
     playBtn.className = 'btn btn-primary btn-play interactive';
-    playBtn.textContent = `▶ ${this.i18n.t('menu.play')}`;
+    setIconLabel(playBtn, 'play', this.i18n.t('menu.play'));
     playBtn.addEventListener('click', () => this.cb.onPlay());
 
     const nav = document.createElement('div');
     nav.className = 'menu-nav';
 
     const navItems = [
-      { label: `🐥 ${this.i18n.t('menu.chicks')}`, fn: this.cb.onChicks },
-      { label: `🛒 ${this.i18n.t('menu.shop')}`, fn: this.cb.onShop },
-      { label: `📋 ${this.i18n.t('menu.missions')}`, fn: this.cb.onMissions },
-      { label: `🎁 ${this.i18n.t('menu.daily')}`, fn: this.cb.onDaily },
-      { label: `🏆 ${this.i18n.t('menu.leaderboard')}`, fn: this.cb.onLeaderboard },
-      { label: `⚙️ ${this.i18n.t('menu.settings')}`, fn: this.cb.onSettings },
+      { icon: 'chick', label: this.i18n.t('menu.chicks'), fn: this.cb.onChicks },
+      { icon: 'shop', label: this.i18n.t('menu.shop'), fn: this.cb.onShop },
+      { icon: 'missions', label: this.i18n.t('menu.missions'), fn: this.cb.onMissions },
+      { icon: 'calendar', label: this.i18n.t('menu.daily'), fn: this.cb.onDaily },
+      { icon: 'trophy', label: this.i18n.t('menu.leaderboard'), fn: this.cb.onLeaderboard },
+      { icon: 'settings', label: this.i18n.t('menu.settings'), fn: this.cb.onSettings },
     ];
     for (const item of navItems) {
       const btn = document.createElement('button');
       btn.className = 'btn btn-secondary btn-nav interactive';
-      btn.textContent = item.label;
+      setIconLabel(btn, item.icon, item.label);
       btn.addEventListener('click', () => item.fn());
       nav.appendChild(btn);
     }
 
-    footer.append(playBtn, nav);
+    footer.append(hint, playBtn, nav);
     wrap.append(topBar, hero, footer);
     this.root.appendChild(wrap);
     this.el = wrap;

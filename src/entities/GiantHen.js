@@ -16,12 +16,17 @@ export class GiantHen {
     this.bus = bus;
     this.group = new THREE.Group();
     this.bodyPivot = new THREE.Group();
+    // V2: shrink Giant Hen from ~6x to ~3.5x so she feels huge via distance/shadow/stomps, not screen coverage
+    this.bodyPivot.scale.setScalar(0.46);
     this.group.add(this.bodyPivot);
 
     this._animTime = 0;
     this._lastStepSign = 1;
     this._snapTimer = 0;
     this._x = 0;
+    this._lateralDodge = 0;
+    this._occludeAlpha = 1;
+    this._mats = [];
 
     this._headGroup = null;
     this._upperBeak = null;
@@ -162,6 +167,21 @@ export class GiantHen {
     rFoot.position.set(0, -1.1, -0.22);
     this._rightLeg.add(rLeg, rFoot);
     this.bodyPivot.add(this._leftLeg, this._rightLeg);
+
+    // Render below the chick so the player is always prioritized
+    this.group.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.renderOrder = 1;
+      }
+    });
+  }
+
+  /**
+   * Shift hen laterally away from the chick's central corridor when occlusion guard triggers.
+   * @param {number} offsetX
+   */
+  setOcclusionOffset(offsetX) {
+    this._lateralDodge = offsetX;
   }
 
   /**
@@ -182,10 +202,11 @@ export class GiantHen {
       return;
     }
 
-    this.group.visible = target.gap < 22;
+    this.group.visible = target.gap < 26;
     this._animTime += dt;
 
-    this._x = damp(this._x, target.x * 0.85, 6, dt);
+    const desiredX = target.caught ? target.x : target.x * 0.65 + this._lateralDodge;
+    this._x = damp(this._x, desiredX, 6, dt);
     this.group.position.set(this._x, 0, target.z + target.gap);
 
     const freq = target.caught ? 6 : 10 + target.dangerRatio * 3;

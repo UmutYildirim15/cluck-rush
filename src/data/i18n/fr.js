@@ -19,7 +19,6 @@ export default {
   'common.new_record': 'NOUVEAU RECORD !',
   'common.loading': 'Préparation du poulailler...',
   'common.tap_to_start': 'Touche ou appuie sur Espace pour courir !',
-
   'menu.play': 'JOUER',
   'menu.chicks': 'Poussins',
   'menu.shop': 'Boutique',
@@ -29,7 +28,6 @@ export default {
   'menu.leaderboard': 'Classement',
   'menu.best_score': 'Meilleur : {score}',
   'menu.rank': 'Rang {rank} : {name}',
-
   'hud.score': 'Score',
   'hud.best': 'Record',
   'hud.combo': 'COMBO ×{mult}',
@@ -39,19 +37,16 @@ export default {
   'hud.pause': 'Pause',
   'hud.danger_warning': 'TROUPEAU EN APPROCHE !',
   'hud.rank_mult': '×{mult}',
-
   'pause.title': 'Pause',
   'pause.resume': 'Reprendre',
   'pause.restart': 'Recommencer',
   'pause.menu': 'Menu principal',
   'pause.settings': 'Paramètres',
-
   'revive.title': 'Attrapé par Madam Cluck !',
   'revive.prompt': "Continuer avec des Œufs d'Or ?",
-  'revive.button': 'Continuer ({cost} 🥚)',
+  'revive.button': 'Continuer ({cost})',
   'revive.skip': 'Non merci',
   'revive.not_enough': "Pas assez d'Œufs d'Or",
-
   'gameover.title': 'Course terminée !',
   'gameover.score': 'Score',
   'gameover.best': 'Meilleur score',
@@ -66,7 +61,6 @@ export default {
   'gameover.mystery_egg': "Ouvrir l'Œuf Mystère !",
   'gameover.mystery_reward_eggs': "+{amount} Œufs d'Or !",
   'gameover.mystery_reward_sled': '+{amount} charges de Luge en Foin !',
-
   'chicks.title': 'Choisis ton poussin',
   'chicks.pip.desc': 'Le poussin jaune classique et tout doux de la ferme.',
   'chicks.spark.desc': 'Poussin rockeur avec crête hérissée et lunettes.',
@@ -74,7 +68,6 @@ export default {
   'chicks.dusty.desc': 'Poussin cow-boy ténébreux avec chapeau et bandana.',
   'chicks.neon.desc':
     'Poussin arc-en-ciel holographique avec lunettes de soleil et ailes lumineuses.',
-
   'shop.title': 'Boutique de la ferme',
   'shop.upgrades': 'Améliorations des bonus',
   'shop.consumables': 'Pack Luge en Foin',
@@ -90,9 +83,8 @@ export default {
   'powerup.doubleYolk.desc': "Double tous les points gagnés tant qu'il est actif.",
   'powerup.sled': 'Luge en Foin',
   'powerup.sled.desc': 'Absorbe un choc ou un faux pas pendant 30 secondes.',
-
   'missions.title': 'Missions de la ferme',
-  'missions.set_reward': 'Termine les 3 pour Rang +1 et +{eggs} 🥚',
+  'missions.set_reward': "Termine les 3 pour Rang +1 et +{eggs} Œufs d'Or",
   'missions.completed': 'Fait !',
   'missions.collect_feathers': 'Ramasse {target} plumes en course',
   'missions.reach_combo': 'Atteins un combo ×{target}',
@@ -103,7 +95,6 @@ export default {
   'missions.use_wings': 'Utilise Envol Ailé {target} fois',
   'missions.use_sled': 'Active la Luge en Foin {target} fois',
   'missions.score_single': 'Marque {target} points en une course',
-
   'rank.1': 'Œuf',
   'rank.2': 'Œuf Fêlé',
   'rank.3': 'Nouveau-Né',
@@ -124,25 +115,21 @@ export default {
   'rank.18': 'Aile Céleste',
   'rank.19': 'Légende de la Ferme',
   'rank.20': 'Patron du Poulailler',
-
   'daily.title': 'Récompenses quotidiennes',
   'daily.word_hunt': 'Chasse aux lettres',
   'daily.word': 'POULE',
-  'daily.word_desc': "Ramasse les lettres de « {word} » dans l'ordre pour +{eggs} 🥚 !",
+  'daily.word_desc': "Ramasse les lettres de « {word} » dans l'ordre pour +{eggs} Œufs d'Or !",
   'daily.word_done': 'Mot du jour terminé !',
   'daily.calendar': 'Calendrier de grains (7 jours)',
   'daily.day': 'Jour {day}',
   'daily.claim': 'Récupérer',
   'daily.claimed': 'Récupéré',
-
   'leaderboard.title': 'Meilleures courses',
   'leaderboard.empty': 'Aucune course enregistrée. Clique sur Jouer !',
-
   'tour.sunrise': "Ferme à l'Aube",
   'tour.noon': 'Champs de Midi',
   'tour.sunset': 'Moisson au Crépuscule',
   'tour.night': 'Poulailler sous la Lune',
-
   'settings.title': 'Paramètres',
   'settings.master_volume': 'Volume général',
   'settings.music_volume': 'Musique',
@@ -158,9 +145,20 @@ export default {
   'settings.control_hints': 'Aide aux commandes',
   'settings.on': 'Activé',
   'settings.off': 'Désactivé',
-
   'tutorial.lane': 'Glisse à gauche / droite (ou ← →) pour changer de voie !',
   'tutorial.jump': 'Glisse vers le haut (ou ↑ / Espace) pour sauter les bottes de foin !',
   'tutorial.roll': 'Glisse vers le bas (ou ↓) pour rouler sous les poutres !',
   'tutorial.feathers': 'Ramasse vite les plumes pour augmenter ton multiplicateur de COMBO !',
+  'hud.speed_surge': 'ACCÉLÉRATION !',
+  'menu.drag_to_rotate': 'Glisse pour tourner, touche pour animer',
+  'settings.high_contrast': 'Joueur haut contraste',
+  'settings.profile_name': 'Nom du joueur',
+  'leaderboard.enter_name': 'Top 10 ! Entre ton nom :',
+  'leaderboard.player_default': 'Joueur',
+  'leaderboard.tab_all': 'Tous',
+  'leaderboard.tab_today': "Aujourd'hui",
+  'leaderboard.tab_week': 'Cette semaine',
+  'leaderboard.save_name': 'Enregistrer',
+  'leaderboard.skip': 'Passer',
+  'leaderboard.edit_profile': 'Modifier le nom',
 };
