@@ -16,9 +16,14 @@ export function createGroundChunk(chunkIndex = 0) {
   const roadW = BALANCE.ROAD_WIDTH;
   const group = new THREE.Group();
 
-  // 1. Dirt road base
+  // 1. Dirt road base with procedural pebble/earth PBR texture
   const roadGeo = getCachedGeometry('chunk_road', () => new THREE.PlaneGeometry(roadW, len));
-  const roadMat = getToonMaterial(COLORS.DIRT_ROAD, { flatShading: false });
+  const roadMat = getToonMaterial(0xffffff, {
+    texture: 'dirt',
+    roughness: 0.92,
+    metalness: 0.0,
+    flatShading: false,
+  });
   const road = new THREE.Mesh(roadGeo, roadMat);
   road.rotation.x = -Math.PI / 2;
   road.receiveShadow = true;
@@ -44,7 +49,10 @@ export function createGroundChunk(chunkIndex = 0) {
   // 3. Grass farmland strips on left & right
   const grassW = 70;
   const grassGeo = getCachedGeometry('chunk_grass', () => new THREE.PlaneGeometry(grassW, len));
-  const grassMat = getToonMaterial(chunkIndex % 2 === 0 ? COLORS.GRASS_LIGHT : COLORS.GRASS_DARK, {
+  const grassMat = getToonMaterial(chunkIndex % 2 === 0 ? 0xf6fff0 : 0xe4f5d8, {
+    texture: 'grass',
+    roughness: 0.9,
+    metalness: 0.0,
     flatShading: false,
   });
   const leftGrass = new THREE.Mesh(grassGeo, grassMat);

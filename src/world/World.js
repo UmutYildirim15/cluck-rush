@@ -23,10 +23,10 @@ export class World {
     this.originShiftCount = 0;
   }
 
-  init() {
+  init(renderer = null) {
     this.sky.init();
     this.scene.add(this.sky.group);
-    this.environment.init();
+    this.environment.init(renderer);
     this.chunks.init((chunk) => {
       this.bus.emit('world:chunk_recycled', chunk);
     });

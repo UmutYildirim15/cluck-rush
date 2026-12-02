@@ -47,33 +47,67 @@ export class Environment {
     this._cB = new THREE.Color();
     this._vA = new THREE.Vector3();
     this._vB = new THREE.Vector3();
+    this._pmrem = null;
+    this._envRT = null;
+    this._iblEnabled = false;
+    this._iblTimer = 0;
   }
 
-  init() {
+  init(renderer = null) {
     this.scene.add(this.hemiLight);
     this.scene.add(this.dirLight);
     this.scene.add(this.dirLight.target);
     this.scene.fog = this.fog;
+    if (renderer) {
+      this._pmrem = new THREE.PMREMGenerator(renderer);
+      this._pmrem.compileEquirectangularShader();
+    }
     this.setTourImmediate(DEFAULT_MENU_TOUR_INDEX);
   }
 
   /**
-   * Enable or disable directional shadow mapping based on graphics quality.
-   * @param {'low'|'medium'|'high'} quality
+   * Bake procedural sky dome into a lightweight PMREM environment map for PBR IBL.
    */
-  setQuality(quality) {
-    const enableShadows = quality === 'high';
+  bakeIBL() {
+    if (!this._pmrem || !this._iblEnabled) return;
+    const prevEnv = this._envRT;
+    const skyScene = new THREE.Scene();
+    const domeClone = this.sky._dome ? this.sky._dome.clone() : null;
+    if (!domeClone) return;
+    skyScene.add(domeClone);
+    this._envRT = this._pmrem.fromScene(skyScene, 0.04);
+    this.scene.environment = this._envRT.texture;
+    if (prevEnv) prevEnv.dispose();
+  }
+
+  /**
+   * Apply resolved quality tier from src/data/quality.js.
+   * @param {object} tier
+   */
+  setQualityTier(tier) {
+    const enableShadows = Boolean(tier.shadows);
     this.dirLight.castShadow = enableShadows;
     if (enableShadows) {
-      this.dirLight.shadow.mapSize.set(1024, 1024);
+      const sz = tier.shadowMapSize || 1024;
+      this.dirLight.shadow.mapSize.set(sz, sz);
       this.dirLight.shadow.camera.near = 2;
-      this.dirLight.shadow.camera.far = 90;
-      const d = 24;
+      this.dirLight.shadow.camera.far = 95;
+      const d = 26;
       this.dirLight.shadow.camera.left = -d;
       this.dirLight.shadow.camera.right = d;
       this.dirLight.shadow.camera.top = d;
       this.dirLight.shadow.camera.bottom = -d;
-      this.dirLight.shadow.bias = -0.001;
+      this.dirLight.shadow.bias = -0.0008;
+      if (this.dirLight.shadow.map) {
+        this.dirLight.shadow.map.dispose();
+        this.dirLight.shadow.map = null;
+      }
+    }
+    this._iblEnabled = Boolean(tier.useIBL);
+    if (this._iblEnabled) {
+      this.bakeIBL();
+    } else {
+      this.scene.environment = null;
     }
   }
 
@@ -134,6 +168,11 @@ export class Environment {
       );
       const t = easeInOutSine(this._transitionProgress);
       this._applyBlended(TOURS[this._fromTourIndex], TOURS[this._toTourIndex], t);
+      this._iblTimer += dt;
+      if (this._iblTimer >= 1.5 || this._transitionProgress >= 1) {
+        this._iblTimer = 0;
+        this.bakeIBL();
+      }
     }
 
     // Keep directional light centered around player Z for consistent shadows
@@ -179,6 +218,8 @@ export class Environment {
   }
 
   dispose() {
+    if (this._envRT) this._envRT.dispose();
+    if (this._pmrem) this._pmrem.dispose();
     this.scene.remove(this.hemiLight);
     this.scene.remove(this.dirLight);
     this.scene.remove(this.dirLight.target);

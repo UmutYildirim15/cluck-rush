@@ -136,11 +136,50 @@ function createScarecrow() {
   return g;
 }
 
+const WATER_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  void main() {
+    vUv = uv;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const WATER_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uDeepColor;
+  uniform vec3 uSkyTint;
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  void main() {
+    float wave1 = sin(vWorldPos.x * 2.6 + uTime * 2.2) * 0.5 + 0.5;
+    float wave2 = cos(vWorldPos.z * 3.1 - uTime * 1.8) * 0.5 + 0.5;
+    float ripple = (wave1 + wave2) * 0.5;
+    float edge = smoothstep(0.32, 0.5, length(vUv - 0.5));
+    vec3 col = mix(uDeepColor, uSkyTint, 0.25 + ripple * 0.28 + edge * 0.25);
+    gl_FragColor = vec4(col, 0.92);
+  }
+`;
+
+const _waterUniforms = {
+  uTime: { value: 0 },
+  uDeepColor: { value: new THREE.Color(0x2277aa) },
+  uSkyTint: { value: new THREE.Color(0x9be2ff) },
+};
+
 function createPond() {
   const g = new THREE.Group();
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms: _waterUniforms,
+    vertexShader: WATER_VERT,
+    fragmentShader: WATER_FRAG,
+    transparent: true,
+  });
   const water = new THREE.Mesh(
-    getCachedGeometry('sc_pond', () => new THREE.CylinderGeometry(4.2, 4.2, 0.08, 12)),
-    getToonMaterial(COLORS.POND_WATER, { flatShading: false })
+    getCachedGeometry('sc_pond', () => new THREE.CylinderGeometry(4.2, 4.2, 0.08, 16)),
+    waterMat
   );
   water.position.y = 0.04;
   g.add(water);
@@ -337,6 +376,7 @@ export class SceneryManager {
    */
   update(dt, playerZ, isNight) {
     this._time += dt;
+    _waterUniforms.uTime.value = this._time;
     for (let i = 0; i < this._windmills.length; i += 1) {
       this._windmills[i].rotation.z -= dt * 0.9;
     }

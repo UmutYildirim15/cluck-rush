@@ -6,6 +6,8 @@ import { Loop } from './Loop.js';
 import { Input } from './Input.js';
 import { Storage } from './Storage.js';
 import { AudioEngine } from './Audio.js';
+import { PostFX } from './PostFX.js';
+import { AutoQualityController, resolveQualityTier } from '../data/quality.js';
 import { i18n, SUPPORTED_LANGUAGES } from './I18n.js';
 import { World } from '../world/World.js';
 import { Spawner } from '../world/Spawner.js';
@@ -77,6 +79,8 @@ export class Game {
     this.godMode = false;
 
     this.renderer = null;
+    this.postFX = null;
+    this.autoQuality = new AutoQualityController();
     this.scene = null;
     this.camera = null;
     this.world = null;
@@ -153,6 +157,9 @@ export class Game {
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
 
@@ -164,8 +171,11 @@ export class Game {
     );
     this.cameraRig = new CameraRig(this.camera);
 
+    this.postFX = new PostFX(this.renderer, this.scene, this.camera);
+    this.postFX.init();
+
     this.world = new World(this.scene, this.bus);
-    this.world.init();
+    this.world.init(this.renderer);
 
     this.player = new PlayerController(this.bus);
     this.chase = new ChaseSystem();
@@ -449,11 +459,15 @@ export class Game {
     this.speedLines.reduceMotion = Boolean(s.reduceMotion);
     if (this.orbit) this.orbit.reduceMotion = Boolean(s.reduceMotion);
     if (this.chick) this.chick.setHighContrast(Boolean(s.highContrastPlayer));
-    const pr = s.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(pr);
-    this.renderer.shadowMap.enabled = s.quality === 'high' || s.quality === 'ultra';
-    this.world.environment.setQuality(s.quality);
-    this.world.scenery.setQuality(s.quality);
+    this.autoQuality.enabled = s.quality === 'auto';
+    const tier = resolveQualityTier(s.quality, this.autoQuality.resolvedTier);
+    const scale = s.quality === 'auto' ? this.autoQuality.pixelScale : 1.0;
+    const pr = Math.min((window.devicePixelRatio || 1) * scale, tier.pixelRatioMax);
+    this.renderer.setPixelRatio(Math.max(0.6, pr));
+    this.renderer.shadowMap.enabled = tier.shadows;
+    this.world.environment.setQualityTier(tier);
+    this.world.scenery.setQuality(tier.id);
+    if (this.postFX) this.postFX.applyQuality(tier);
     this.audio.setVolumes(s);
     if (this._fpsEl) {
       this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
@@ -1216,8 +1230,15 @@ export class Game {
    * @param {number} _alpha
    * @param {number} _frameDt
    */
-  render(_alpha, _frameDt) {
-    this.renderer.render(this.scene, this.camera);
+  render(_alpha, frameDt) {
+    if (this.autoQuality.update(frameDt, this.loop.fps)) {
+      this._applySettings(this.storage.data.settings);
+    }
+    if (this.postFX) {
+      this.postFX.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     if (this._fpsEl) {
       this._fpsEl.textContent = `${this.loop.fps} FPS`;
     }
@@ -1254,6 +1275,7 @@ export class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    if (this.postFX) this.postFX.setSize(w, h);
   }
 
   _onVisibilityChange() {
@@ -1289,6 +1311,7 @@ export class Game {
     if (this._vignetteEl) this._vignetteEl.remove();
     if (this._fpsEl) this._fpsEl.remove();
     if (this._debugPanelEl) this._debugPanelEl.remove();
+    if (this.postFX) this.postFX.dispose();
     if (this.renderer) this.renderer.dispose();
     this.bus.clear();
   }

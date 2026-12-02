@@ -1,24 +1,33 @@
 import * as THREE from 'three';
+import { getProceduralTexture } from '../world/ProceduralTextures.js';
 
 /**
- * Shared geometry and material cache to keep draw calls and memory low.
+ * Shared PBR geometry and material cache (V2 stylized realism).
  */
 const _matCache = new Map();
 const _geoCache = new Map();
 
 /**
- * Get or create a shared MeshLambertMaterial (fast, warm cartoon look).
+ * Get or create a shared MeshStandardMaterial (PBR) with optional procedural texture.
  * @param {number|string} color
  * @param {object} [opts]
- * @returns {THREE.MeshLambertMaterial}
+ * @returns {THREE.MeshStandardMaterial}
  */
 export function getToonMaterial(color, opts = {}) {
-  const key = `${color}_${opts.flatShading ? 1 : 0}_${opts.emissive || 0}_${opts.opacity ?? 1}_${opts.transparent ? 1 : 0}_${opts.side || 0}`;
+  const texKey = opts.texture || '';
+  const roughness = opts.roughness ?? 0.78;
+  const metalness = opts.metalness ?? 0.04;
+  const key = `${color}_${opts.flatShading ? 1 : 0}_${opts.emissive || 0}_${opts.opacity ?? 1}_${opts.transparent ? 1 : 0}_${opts.side || 0}_${texKey}_${roughness}_${metalness}`;
   let mat = _matCache.get(key);
   if (!mat) {
-    mat = new THREE.MeshLambertMaterial({
+    const map = texKey ? getProceduralTexture(texKey) : null;
+    mat = new THREE.MeshStandardMaterial({
       color,
-      flatShading: opts.flatShading ?? true,
+      map,
+      roughness,
+      metalness,
+      envMapIntensity: opts.envMapIntensity ?? 0.85,
+      flatShading: opts.flatShading ?? false,
       emissive: opts.emissive ?? 0x000000,
       emissiveIntensity: opts.emissiveIntensity ?? 1,
       transparent: opts.transparent ?? false,
@@ -47,7 +56,7 @@ export function getCachedGeometry(key, factory) {
 }
 
 /**
- * Create a simple circular blob shadow mesh.
+ * Create a simple circular blob/contact shadow mesh.
  * @param {number} radius
  * @param {number} [opacity=0.28]
  * @returns {THREE.Mesh}
@@ -61,7 +70,8 @@ export function createBlobShadow(radius = 0.6, opacity = 0.28) {
   const mat = getToonMaterial(0x1a1208, {
     transparent: true,
     opacity,
-    flatShading: false,
+    roughness: 1,
+    metalness: 0,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.scale.set(radius, 1, radius);

@@ -20,8 +20,8 @@
 | Phase | Status | Notes |
 |---|---|---|
 | V2-A: Quick Wins (Hen Footprint, Speed, Icons, Names, Orbit) | Done | HenH <= 14%/22% + occlusion guard, chick outline, distance speed curve (14->50) + speed lines + wind audio + graph, zero emojis (35/35 tests), SVG sprite, farm-signage UI, Top-10 player names + tabs, 3D orbit inspector verified in browser (0 errors) |
-| V2-B: Stylized Realism (PBR, IBL, Post-FX, Quality Tiers) | In Progress | Building `quality.js`, `ProceduralTextures.js`, PBR materials, ACES tone mapping, PMREM IBL, PCF shadows, PostFX bloom/FXAA/color-grade, wind vegetation & water shaders |
-| V2-C: 16 Characters, Gear Skins, Wardrobe & Mystery Egg | Pending | — |
+| V2-B: Stylized Realism (PBR, IBL, Post-FX, Quality Tiers) | Done | PBR MeshStandardMaterial, procedural dirt/grass/hay/wood/fabric textures, ACES Filmic, PMREM IBL, PCF shadows, UnrealBloom PostFX, water shader, Low/Med/High/Ultra/Auto + dynamic res scaler verified in browser (120 FPS, 0 errors); before/after saved in `docs/screens/` |
+| V2-C: 16 Characters, Gear Skins, Wardrobe & Mystery Egg | In Progress | Building 16 characters, gear skins (Wings/Magnet/Boots/Sled), Wardrobe hub, 6-phase Mystery Egg opening + pity timer tests, economy rebalance |
 | V2-D: 30+ Obstacles, Vehicles, Stampedes & Events | Pending | — |
 | V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | Pending | — |
 | V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | Pending | — |
