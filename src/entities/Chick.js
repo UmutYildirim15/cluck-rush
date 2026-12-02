@@ -340,6 +340,76 @@ export class Chick {
       );
       visor.position.set(0, 0.07, -0.31);
       this._accessoryGroup.add(visor);
+    } else if (skinId === 'waddles' || skinId === 'honk') {
+      // Wide flat duck/goose bill
+      const bill = new THREE.Mesh(
+        getCachedGeometry('duck_bill', () => new THREE.BoxGeometry(0.26, 0.08, 0.3)),
+        getToonMaterial(this.skin.beakColor)
+      );
+      bill.position.set(0, -0.04, -0.38);
+      this._accessoryGroup.add(bill);
+    } else if (skinId === 'gobbles') {
+      // Colorful autumn turkey fan tail
+      const fanColors = [0xdc2626, 0xea580c, 0xeab308];
+      const fanGeo = getCachedGeometry('turkey_fan', () => new THREE.BoxGeometry(0.16, 0.45, 0.06));
+      for (let i = -2; i <= 2; i += 1) {
+        const f = new THREE.Mesh(fanGeo, getToonMaterial(fanColors[Math.abs(i) % 3]));
+        f.position.set(i * 0.12, -0.22, 0.56);
+        f.rotation.z = -i * 0.25;
+        this._accessoryGroup.add(f);
+      }
+    } else if (skinId === 'hoot') {
+      // Owl ear tufts & glowing yellow night eyes
+      const tuftGeo = getCachedGeometry('owl_tuft', () => new THREE.ConeGeometry(0.08, 0.22, 5));
+      for (const side of [-1, 1]) {
+        const t = new THREE.Mesh(tuftGeo, bodyMat);
+        t.position.set(side * 0.22, 0.28, -0.02);
+        t.rotation.z = -side * 0.35;
+        this._accessoryGroup.add(t);
+      }
+    } else if (skinId === 'truffle') {
+      // Pink piglet snout disc + floppy ears
+      const snout = new THREE.Mesh(
+        getCachedGeometry('pig_snout', () => new THREE.CylinderGeometry(0.13, 0.14, 0.12, 10)),
+        getToonMaterial(0xf472b6)
+      );
+      snout.rotation.x = Math.PI / 2;
+      snout.position.set(0, -0.03, -0.35);
+      this._accessoryGroup.add(snout);
+      const earGeo = getCachedGeometry('pig_ear', () => new THREE.BoxGeometry(0.14, 0.18, 0.08));
+      for (const side of [-1, 1]) {
+        const e = new THREE.Mesh(earGeo, bodyMat);
+        e.position.set(side * 0.26, 0.22, -0.05);
+        e.rotation.z = -side * 0.45;
+        this._accessoryGroup.add(e);
+      }
+    } else if (skinId === 'clover') {
+      // Tall flopping bunny ears
+      const earGeo = getCachedGeometry('bunny_ear', () => new THREE.BoxGeometry(0.11, 0.52, 0.09));
+      for (const side of [-1, 1]) {
+        const e = new THREE.Mesh(earGeo, bodyMat);
+        e.position.set(side * 0.14, 0.48, 0.02);
+        e.rotation.z = -side * 0.15;
+        this._accessoryGroup.add(e);
+      }
+    } else if (skinId === 'sprout' || skinId === 'ember') {
+      // Curved horns (goat / baby dragon) + dragon dorsal spikes
+      const hornGeo = getCachedGeometry('horn_geo', () => new THREE.ConeGeometry(0.06, 0.26, 5));
+      const hornMat = getToonMaterial(skinId === 'ember' ? 0xfde047 : 0xe5dec9);
+      for (const side of [-1, 1]) {
+        const h = new THREE.Mesh(hornGeo, hornMat);
+        h.position.set(side * 0.16, 0.34, 0.02);
+        h.rotation.z = -side * 0.32;
+        this._accessoryGroup.add(h);
+      }
+    } else if (skinId === 'woolly') {
+      // Fluffy wool head puff
+      const wool = new THREE.Mesh(
+        getCachedGeometry('lamb_wool', () => new THREE.DodecahedronGeometry(0.24, 0)),
+        getToonMaterial(0xffffff)
+      );
+      wool.position.set(0, 0.28, 0.02);
+      this._accessoryGroup.add(wool);
     }
   }
 
@@ -423,9 +493,16 @@ export class Chick {
       this._leftLeg.rotation.x = 0.45;
       this._rightLeg.rotation.x = -0.35;
     } else if (state === 'roll') {
-      this.bodyPivot.scale.set(1.12, 0.52, 1.12);
-      this.bodyPivot.position.y = 0.05;
-      this.bodyPivot.rotation.x = -(this._animTime * 15) % (Math.PI * 2);
+      if (this.skin.bellySlideRoll) {
+        // Frost the Penguin does a slick belly-slide roll!
+        this.bodyPivot.scale.set(1.05, 0.56, 1.35);
+        this.bodyPivot.position.y = 0.08;
+        this.bodyPivot.rotation.x = -Math.PI * 0.42;
+      } else {
+        this.bodyPivot.scale.set(1.12, 0.52, 1.12);
+        this.bodyPivot.position.y = 0.05;
+        this.bodyPivot.rotation.x = -(this._animTime * 15) % (Math.PI * 2);
+      }
       this._leftWing.rotation.z = 0.8;
       this._rightWing.rotation.z = -0.8;
     } else if (state === 'fly') {

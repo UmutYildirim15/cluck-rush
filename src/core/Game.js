@@ -36,7 +36,8 @@ import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudg
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
 import { MainMenu } from '../ui/MainMenu.js';
-import { ChickSelect } from '../ui/ChickSelect.js';
+import { WardrobeUI } from '../ui/Wardrobe.js';
+import { MysteryEggOpening } from '../ui/MysteryEggOpening.js';
 import { Shop } from '../ui/Shop.js';
 import { Settings } from '../ui/Settings.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
@@ -47,6 +48,7 @@ import { DailyRewardUI } from '../ui/DailyReward.js';
 import { TutorialUI } from '../ui/Tutorial.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
+import { getGearSkin } from '../data/gearSkins.js';
 import { DEFAULT_MENU_TOUR_INDEX, TOURS } from '../data/tours.js';
 import { getSkinById, SKINS } from '../data/skins.js';
 
@@ -116,6 +118,7 @@ export class Game {
     this.tutorialUI = null;
     this.mainMenu = null;
     this.chickSelect = null;
+    this.eggOpeningUI = null;
     this.shop = null;
     this.settingsUI = null;
     this.pauseMenu = null;
@@ -319,14 +322,23 @@ export class Game {
       },
     });
 
-    this.chickSelect = new ChickSelect(this.uiRoot, this.i18n, {
-      onPreview: (skinId) => this.chick.setSkin(skinId),
-      onSelect: (skinId) => {
+    this.eggOpeningUI = new MysteryEggOpening(this.uiRoot, this.i18n, {
+      onCrackTick: (tap) => this.audio.playFeather(tap * 4, false),
+      onBurst: () => this.audio.playRankUp(),
+      onSave: () => this.storage.save(),
+      onDone: () => {
+        if (this.state.is(GameState.MENU)) this.mainMenu.show(this.storage.data);
+      },
+    });
+
+    this.chickSelect = new WardrobeUI(this.uiRoot, this.i18n, {
+      onPreviewCharacter: (skinId) => this.chick.setSkin(skinId),
+      onSelectCharacter: (skinId) => {
         this.storage.data.skins.selected = skinId;
         this.storage.save();
         this.chick.setSkin(skinId);
       },
-      onBuy: (skinId) => {
+      onBuyCharacter: (skinId) => {
         const skin = getSkinById(skinId);
         if (this.storage.data.wallet.goldenEggs < skin.price) return false;
         this.storage.data.wallet.goldenEggs -= skin.price;
@@ -337,6 +349,28 @@ export class Game {
         this.storage.save();
         this.chick.setSkin(skinId);
         return true;
+      },
+      onSelectGear: (slot, gearId) => {
+        this.storage.data.gear.equipped[slot] = gearId;
+        this.storage.save();
+      },
+      onBuyGear: (slot, gearId) => {
+        const gear = getGearSkin(slot, gearId);
+        if (!gear || this.storage.data.wallet.goldenEggs < gear.price) return false;
+        this.storage.data.wallet.goldenEggs -= gear.price;
+        const list = this.storage.data.gear.unlocked[slot] || [];
+        if (!list.includes(gearId)) list.push(gearId);
+        this.storage.data.gear.unlocked[slot] = list;
+        this.storage.data.gear.equipped[slot] = gearId;
+        this.storage.save();
+        return true;
+      },
+      onOpenVault: () => {
+        const cnt = this.storage.data.wallet.mysteryEggsVault;
+        if (cnt <= 0) return;
+        this.storage.data.wallet.mysteryEggsVault = 0;
+        this.storage.save();
+        this.eggOpeningUI.show(this.storage.data, cnt);
       },
       onClose: () => this.mainMenu.show(this.storage.data),
     });
@@ -799,7 +833,12 @@ export class Game {
       this.storage.data.wallet.goldenEggs += 100;
       this.storage.save();
     });
-    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn);
+    const mEggBtn = document.createElement('button');
+    mEggBtn.textContent = 'Open Egg';
+    mEggBtn.addEventListener('click', () => {
+      this.eggOpeningUI.show(this.storage.data, 1);
+    });
+    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn);
     panel.appendChild(toggleRow);
 
     const speedGraph = document.createElement('canvas');
@@ -954,6 +993,12 @@ export class Game {
 
   _finishGameOver() {
     this.hud.setVisible(false);
+    // Economy rebalance: score-based Golden Egg bonus at end of run
+    const scoreBonusEggs = Math.min(25, Math.floor(this.score.displayScore / 800));
+    if (scoreBonusEggs > 0) {
+      this.storage.data.wallet.goldenEggs += scoreBonusEggs;
+      this.runGoldenEggs += scoreBonusEggs;
+    }
     const { isNewRecord, qualifies, entry } = this.storage.recordRun(
       {
         score: this.score.displayScore,
