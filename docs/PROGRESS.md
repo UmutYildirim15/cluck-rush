@@ -23,7 +23,7 @@
 | V2-B: Stylized Realism (PBR, IBL, Post-FX, Quality Tiers) | Done | PBR MeshStandardMaterial, procedural dirt/grass/hay/wood/fabric textures, ACES Filmic, PMREM IBL, PCF shadows, UnrealBloom PostFX, water shader, Low/Med/High/Ultra/Auto + dynamic res scaler verified in browser (120 FPS, 0 errors); before/after saved in `docs/screens/` |
 | V2-C: 16 Characters, Gear Skins, Wardrobe & Mystery Egg | Done | 16 distinct characters (Pip..Ember), 29 gear skins across Wings/Magnet/Boots/Sled, unified Wardrobe, 6-phase animated Mystery Egg opening + pity timer/duplicate tests (37/37 passing), score-based egg bonus verified in browser (0 errors) |
 | V2-D: 30+ Obstacles, Vehicles, Stampedes & Events | Done | 36+ obstacle variants across 10 kinds, oncoming red Pickup & blue Hay Truck with headlights/horns/beacons, mud puddle slowdown, rolling crossing bale verified in browser (0 errors) |
-| V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | In Progress | Building `patternsV2.js` (150+ patterns + 14 set pieces), `LevelDirector`, Validator v2 + 100k fuzz test, and lazy-loaded `?debug=1&editor=1` Pattern Editor |
-| V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | Pending | — |
+| V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | Done | LevelDirector (pacing + adaptive + anti-repetition), 153 validated patterns + 14 signature set pieces, 100,000-sequence fuzz test green (40/40 tests), lazy-loaded Pattern Editor verified in browser (0 errors) |
+| V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | In Progress | Building 6 regions (20,000m cadence + 900m smooth transitions), Gateway Arch landmark, WeatherFX (rain/snow/leaves/dust/storm), Region Travel, and debug Jump 19,500m |
 | V2-G: Music Engine (12+ Tracks) & Upgraded SFX | Pending | — |
 | V2-H: Accessibility, PWA, Achievements, Save Export & Final QA | Pending | — |

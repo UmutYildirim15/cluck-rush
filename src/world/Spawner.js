@@ -1,33 +1,28 @@
 import { BALANCE } from '../data/balance.js';
 import { SeededRNG } from '../utils/rng.js';
-import { PatternLibrary } from './PatternLibrary.js';
+import { LevelDirector } from './LevelDirector.js';
 import { herdRowSpan, minReactionRows, parseCell } from './PatternValidator.js';
+import { resolveRegionVariant } from '../data/obstacles.js';
 
 const POWERUP_POOL = ['wings', 'magnet', 'boots', 'doubleYolk'];
 
 /**
- * Pattern-driven endless spawner with difficulty tiers, seeded RNG,
- * periodic power-ups (350–500 m), rare Golden Eggs, Mystery Eggs, and Letters.
+ * V2 LevelDirector-driven endless spawner supporting ASCII + Grammar v2 JSON patterns,
+ * 36+ obstacle/vehicle types, region reskins, and periodic collectibles.
  */
 export class Spawner {
-  /**
-   * @param {object} managers - { obstacles, ramps, herds, feathers, powerupPickups, goldenEggPickups, mysteryEggPickups, letterPickups? }
-   */
   constructor(managers) {
     this.m = managers;
-    this.library = new PatternLibrary();
+    this.library = new LevelDirector();
     this.rng = new SeededRNG(Date.now());
     this.reset();
   }
 
-  /**
-   * @param {number|string} [seed]
-   */
   reset(seed = Date.now()) {
     this.rng = new SeededRNG(seed);
+    this.library.reset();
     this.nextSpawnZ = -22;
-    this.lastPatternId = null;
-    this._forcedPatternId = null;
+    this._forcedPattern = null;
     this._nextPowerupDist = this.rng.range(
       BALANCE.POWERUP_SPAWN_MIN_DIST * 0.45,
       BALANCE.POWERUP_SPAWN_MAX_DIST * 0.6
@@ -38,37 +33,33 @@ export class Spawner {
     this._spawnedMeters = 0;
   }
 
-  /**
-   * Force a specific pattern to spawn next (for ?debug=1 pattern picker).
-   * @param {string} patternId
-   */
-  forcePattern(patternId) {
-    this._forcedPatternId = patternId;
+  forcePattern(patternOrId) {
+    if (typeof patternOrId === 'string') {
+      this._forcedPattern = this.library.getById(patternOrId);
+    } else {
+      this._forcedPattern = patternOrId;
+    }
   }
 
-  /**
-   * Stream patterns ahead of playerZ and recycle passed entities.
-   * @param {number} playerZ
-   * @param {number} distance
-   * @param {number} speed
-   * @param {{ nextLetter?: string|null }} [extra]
-   */
+  onStumble(distance) {
+    this.library.onStumble(distance);
+  }
+
   update(playerZ, distance, speed, extra = {}) {
+    const regionId = extra.regionId || 'meadow';
     while (this.nextSpawnZ > playerZ - 155) {
       let pattern = null;
-      if (this._forcedPatternId) {
-        pattern = this.library.getById(this._forcedPatternId);
-        this._forcedPatternId = null;
+      if (this._forcedPattern) {
+        pattern = this._forcedPattern;
+        this._forcedPattern = null;
       }
       if (!pattern) {
-        const tier = this.library.getTierForDistance(distance + (playerZ - this.nextSpawnZ));
-        pattern = this.library.pickPattern(tier, this.rng, this.lastPatternId);
+        const spawnDist = distance + (playerZ - this.nextSpawnZ);
+        pattern = this.library.nextPattern(spawnDist, this.rng, regionId);
       }
-      this.lastPatternId = pattern.id;
-      this._spawnPattern(pattern, speed, extra.nextLetter || null);
+      this._spawnPattern(pattern, speed, extra.nextLetter || null, regionId);
     }
 
-    // Recycle behind player
     this.m.obstacles.clearBehind(playerZ + 18);
     this.m.ramps.clearBehind(playerZ + 18);
     this.m.herds.clearBehind(playerZ + 28);
@@ -81,7 +72,7 @@ export class Spawner {
     }
   }
 
-  _spawnPattern(pattern, speed, nextLetter) {
+  _spawnPattern(pattern, speed, nextLetter, regionId) {
     const rowStep = BALANCE.ROW_SPACING;
     const rows = pattern.rows;
     let maxRowExtent = rows.length;
@@ -101,7 +92,6 @@ export class Spawner {
           if (r === rows.length - 1) safeLaneForBonus = lane;
         } else if (cell.kind === 'bale') {
           this.m.obstacles.spawn('bale', lane, z);
-          // Guiding feather arc over bale
           if (this.rng.next() < 0.65) {
             this.m.feathers.spawnJumpArc(lane, z, 2.35);
           }
@@ -110,7 +100,6 @@ export class Spawner {
         } else if (cell.kind === 'stack') {
           this.m.obstacles.spawn('stack', lane, z);
         } else if (cell.kind === 'ramp') {
-          // Look ahead at next row in this lane for target herd height
           let targetY = BALANCE.HERD_HEIGHTS.cow;
           if (r + 1 < rows.length) {
             const nextCell = parseCell(rows[r + 1][lane]);
@@ -124,11 +113,23 @@ export class Spawner {
           this.m.herds.spawn(cell.species, lane, frontZ, cell.count, cell.moving);
           const span = herdRowSpan(cell.count);
           maxRowExtent = Math.max(maxRowExtent, r + span);
-
-          // Spawn guiding feathers along top of stationary ramped herds
           if (!cell.moving && r > 0 && parseCell(rows[r - 1][lane]).kind === 'ramp') {
             const topY = BALANCE.HERD_HEIGHTS[cell.species] + 0.9;
             this.m.feathers.spawnLine(lane, frontZ - 1.2, cell.count + 2, topY, 2.0, true);
+          }
+        } else if (
+          this.m.vehicles &&
+          (cell.kind === 'vehicle_oncoming' ||
+            cell.kind === 'vehicle_static' ||
+            cell.kind === 'crossing' ||
+            cell.kind === 'timed' ||
+            cell.kind === 'surface' ||
+            cell.kind === 'dynamic')
+        ) {
+          const variant = resolveRegionVariant(cell.variant, regionId);
+          this.m.vehicles.spawn(variant, lane, z);
+          if (cell.kind === 'vehicle_oncoming' || cell.kind === 'vehicle_static') {
+            maxRowExtent = Math.max(maxRowExtent, r + 3);
           }
         } else if (cell.kind === 'powerup') {
           this.m.powerupPickups.spawn(this.rng.pick(POWERUP_POOL), lane, 1.15, z);
@@ -140,17 +141,13 @@ export class Spawner {
       }
     }
 
-    // Add fair reaction gap between patterns based on current speed
     const gapRows = Math.max(2, minReactionRows(speed));
     const totalMeters = (maxRowExtent + gapRows) * rowStep;
     const bonusZ = this.nextSpawnZ - (maxRowExtent + 1) * rowStep;
-
     this._spawnedMeters += totalMeters;
 
-    // Periodic power-ups (350–500 m)
     if (this._spawnedMeters >= this._nextPowerupDist) {
-      const puType = this.rng.pick(POWERUP_POOL);
-      this.m.powerupPickups.spawn(puType, safeLaneForBonus, 1.15, bonusZ);
+      this.m.powerupPickups.spawn(this.rng.pick(POWERUP_POOL), safeLaneForBonus, 1.15, bonusZ);
       this._nextPowerupDist =
         this._spawnedMeters +
         this.rng.range(BALANCE.POWERUP_SPAWN_MIN_DIST, BALANCE.POWERUP_SPAWN_MAX_DIST);

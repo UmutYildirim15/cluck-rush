@@ -269,6 +269,15 @@ export class Game {
 
     if (this.debugEnabled) {
       this._createDebugPanel();
+      if (new URLSearchParams(window.location.search).get('editor') === '1') {
+        import('../ui/PatternEditor.js').then(({ PatternEditor }) => {
+          const ed = new PatternEditor(this.debugRoot, (pat) => {
+            this.spawner.forcePattern(pat);
+            if (!this.state.is(GameState.RUNNING)) this.startRun();
+          });
+          ed.show();
+        });
+      }
     }
 
     window.addEventListener('resize', this._onResize);
@@ -969,6 +978,7 @@ export class Game {
     this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
     this.player.stumbleAnimTimer = 0.45;
     this.combo.breakCombo();
+    this.spawner.onStumble(this.player.distance);
     this.audio.playStumble();
     this.giantHen.triggerSnap();
     this.cameraRig.shake(0.35, 0.25);

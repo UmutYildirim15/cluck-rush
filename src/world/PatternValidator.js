@@ -3,23 +3,54 @@ import { BALANCE } from '../data/balance.js';
 const HERD_REGEX = /^(m)?([csod])(\d+)$/;
 
 /**
- * Parse a pattern cell code into structured metadata.
- * @param {string} code
+ * Parse either a legacy ASCII cell code OR a V2 JSON cell object into unified metadata.
+ * @param {string|object|null} cell
  */
-export function parseCell(code) {
-  if (!code || code === '.') return { kind: 'empty' };
-  if (code === 'f') return { kind: 'feather', high: false };
-  if (code === 'F') return { kind: 'feather', high: true };
-  if (code === 'b') return { kind: 'bale' };
-  if (code === 'h') return { kind: 'beam' };
-  if (code === 'S') return { kind: 'stack' };
-  if (code === 'r') return { kind: 'ramp' };
-  if (code === 'P') return { kind: 'powerup' };
-  if (code === 'G') return { kind: 'golden_egg' };
-  if (code === 'M') return { kind: 'mystery_egg' };
-  if (code === 'L') return { kind: 'letter' };
+export function parseCell(cell) {
+  if (!cell || cell === '.') return { kind: 'empty' };
 
-  const match = HERD_REGEX.exec(code);
+  // Pattern Grammar v2 JSON object adapter (V2_SPEC Section 10.2)
+  if (typeof cell === 'object') {
+    const k = cell.k;
+    if (k === 'feather') return { kind: 'feather', high: Boolean(cell.high) };
+    if (k === 'JUMP_LOW') return { kind: 'bale', variant: cell.v || 'hay_bale' };
+    if (k === 'ROLL_UNDER') return { kind: 'beam', variant: cell.v || 'beam' };
+    if (k === 'BLOCK') return { kind: 'stack', variant: cell.v || 'hay_stack' };
+    if (k === 'TOP_RUN') {
+      return { kind: 'vehicle_static', variant: cell.v || 'hay_wagon', count: 3 };
+    }
+    if (k === 'ONCOMING') {
+      return {
+        kind: 'vehicle_oncoming',
+        variant: cell.v || 'pickup',
+        relSpeed: cell.speed || 8,
+        count: 3,
+      };
+    }
+    if (k === 'CROSSING') return { kind: 'crossing', variant: cell.v || 'rolling_bale' };
+    if (k === 'TIMED') return { kind: 'timed', variant: cell.v || 'electric_fence' };
+    if (k === 'SURFACE') return { kind: 'surface', variant: cell.v || 'mud_puddle' };
+    if (k === 'DYNAMIC') return { kind: 'dynamic', variant: cell.v || 'tipping_scarecrow' };
+    if (k === 'RAMP') return { kind: 'ramp' };
+    if (k === 'POWERUP') return { kind: 'powerup' };
+    if (k === 'GOLDEN_EGG') return { kind: 'golden_egg' };
+    if (k === 'MYSTERY_EGG') return { kind: 'mystery_egg' };
+    return { kind: 'unknown', raw: JSON.stringify(cell) };
+  }
+
+  // Legacy ASCII cell codes
+  if (cell === 'f') return { kind: 'feather', high: false };
+  if (cell === 'F') return { kind: 'feather', high: true };
+  if (cell === 'b') return { kind: 'bale', variant: 'hay_bale' };
+  if (cell === 'h') return { kind: 'beam', variant: 'beam' };
+  if (cell === 'S') return { kind: 'stack', variant: 'hay_stack' };
+  if (cell === 'r') return { kind: 'ramp' };
+  if (cell === 'P') return { kind: 'powerup' };
+  if (cell === 'G') return { kind: 'golden_egg' };
+  if (cell === 'M') return { kind: 'mystery_egg' };
+  if (cell === 'L') return { kind: 'letter' };
+
+  const match = HERD_REGEX.exec(cell);
   if (match) {
     const speciesMap = { c: 'cow', s: 'sheep', o: 'horse', d: 'donkey' };
     return {
@@ -29,38 +60,24 @@ export function parseCell(code) {
       count: Number(match[3]),
     };
   }
-  return { kind: 'unknown', raw: code };
+  return { kind: 'unknown', raw: cell };
 }
 
-/**
- * Compute how many rows a herd occupies along Z.
- * @param {number} count
- * @returns {number}
- */
 export function herdRowSpan(count) {
   return Math.max(1, Math.ceil((count * BALANCE.HERD_ANIMAL_LENGTH) / BALANCE.ROW_SPACING));
 }
 
-/**
- * Minimum rows of reaction spacing for a given running speed.
- * @param {number} speed
- * @returns {number}
- */
 export function minReactionRows(speed) {
   const minMeters = speed * BALANCE.MIN_REACTION_TIME;
   return Math.max(1, Math.ceil(minMeters / BALANCE.ROW_SPACING));
 }
 
 /**
- * Validate a pattern against fairness rules (AGENT.md Section 8.2):
- * - Every row must have exactly 3 cells.
- * - No row may have all 3 lanes hard-blocked (accounting for multi-row herds).
- *   Exception: all 3 lanes jumpable ('b') or all 3 lanes rollable ('h') is passable!
- * - Ramps make the immediately following herd lane runnable/passable on top.
- * - There must be a continuous passable path from row 0 to the final row
- *   (allowing at most 1 lane switch per row step).
+ * Validator v2 (V2_SPEC Section 10.6):
+ * Handles ASCII + Grammar v2 JSON, multi-row herds/vehicles, vertical ramps,
+ * oncoming closing lanes, timed/crossing/surface hazards, and reachability DP.
  *
- * @param {{ id: string, tier: number, rows: string[][] }} pattern
+ * @param {{ id: string, tier: number, rows: any[][] }} pattern
  * @returns {{ valid: boolean, errors: string[] }}
  */
 export function validatePattern(pattern) {
@@ -69,11 +86,9 @@ export function validatePattern(pattern) {
     return { valid: false, errors: ['Pattern must have a non-empty rows array'] };
   }
 
-  // Track ongoing hard herd occupancy and whether the herd had a ramp in front
-  const herdRemaining = [0, 0, 0];
-  const herdHasRamp = [false, false, false];
+  const hardRemaining = [0, 0, 0];
+  const hardHasRamp = [false, false, false];
   const prevRowRamp = [false, false, false];
-
   /** @type {boolean[][]} */
   const passableMatrix = [];
 
@@ -85,50 +100,49 @@ export function validatePattern(pattern) {
     }
 
     const rowPassable = [false, false, false];
-    const rowKinds = ['', '', ''];
     const nextRamp = [false, false, false];
 
     for (let lane = 0; lane < BALANCE.LANE_COUNT; lane += 1) {
       const cell = parseCell(row[lane]);
-      rowKinds[lane] = cell.kind;
-
       if (cell.kind === 'unknown') {
-        errors.push(`Row ${r}, lane ${lane}: unknown cell code "${row[lane]}"`);
+        errors.push(`Row ${r}, lane ${lane}: unknown cell "${cell.raw}"`);
       }
 
       if (cell.kind === 'ramp') {
         nextRamp[lane] = true;
       }
 
-      if (cell.kind === 'herd') {
-        const span = herdRowSpan(cell.count);
-        herdRemaining[lane] = span;
-        herdHasRamp[lane] = prevRowRamp[lane] && !cell.moving;
+      if (
+        cell.kind === 'herd' ||
+        cell.kind === 'vehicle_static' ||
+        cell.kind === 'vehicle_oncoming'
+      ) {
+        const span = herdRowSpan(cell.count || 3);
+        hardRemaining[lane] = span;
+        const isMoving = cell.moving || cell.kind === 'vehicle_oncoming';
+        hardHasRamp[lane] = prevRowRamp[lane] && !isMoving;
       }
 
-      const inOngoingHerd = herdRemaining[lane] > 0;
-      if (inOngoingHerd) {
-        // Passable only if player climbed via ramp onto its back
-        rowPassable[lane] = herdHasRamp[lane];
+      const inOngoingHard = hardRemaining[lane] > 0;
+      if (inOngoingHard) {
+        rowPassable[lane] = hardHasRamp[lane];
       } else if (cell.kind === 'stack') {
         rowPassable[lane] = false;
       } else {
-        // empty, feather, bale (jumpable), beam (rollable), ramp, collectibles are passable
+        // empty, feather, bale (jumpable), beam (rollable), ramp, surface, timed (has safe window), crossing, dynamic
         rowPassable[lane] = true;
       }
     }
 
-    // Check 3-lane block rule
-    const anyPassable = rowPassable[0] || rowPassable[1] || rowPassable[2];
-    if (!anyPassable) {
+    if (!rowPassable[0] && !rowPassable[1] && !rowPassable[2]) {
       errors.push(`Row ${r} blocks all 3 lanes with no passable path`);
     }
 
     passableMatrix.push(rowPassable);
 
     for (let lane = 0; lane < BALANCE.LANE_COUNT; lane += 1) {
-      if (herdRemaining[lane] > 0) herdRemaining[lane] -= 1;
-      if (herdRemaining[lane] === 0) herdHasRamp[lane] = false;
+      if (hardRemaining[lane] > 0) hardRemaining[lane] -= 1;
+      if (hardRemaining[lane] === 0) hardHasRamp[lane] = false;
       prevRowRamp[lane] = nextRamp[lane];
     }
   }
