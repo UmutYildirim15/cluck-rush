@@ -126,6 +126,12 @@ export class AudioEngine {
     this._tone(480, 'triangle', 0.3, 0.2, this.sfxGain, 980);
   }
 
+  playVehicleHorn() {
+    // Classic dual-tone farm truck horn with subtle doppler dip
+    this._tone(310, 'sawtooth', 0.28, 0.22, this.sfxGain, 285);
+    this._tone(392, 'sawtooth', 0.28, 0.2, this.sfxGain, 360);
+  }
+
   update(dt) {
     if (!this._unlocked || !this.ctx || this.ctx.state !== 'running') return;
     if (this._musicMode === 'paused') return;

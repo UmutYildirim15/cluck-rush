@@ -17,6 +17,7 @@ import { Rooster } from '../entities/Rooster.js';
 import { HayObstacles } from '../entities/HayObstacles.js';
 import { HayRampManager } from '../entities/HayRamp.js';
 import { HerdManager } from '../entities/Herd.js';
+import { FarmVehicleManager } from '../entities/FarmVehicles.js';
 import { FeatherManager } from '../entities/Feather.js';
 import { HaySled } from '../entities/HaySled.js';
 import { PowerUpPickupManager } from '../entities/PowerUps.js';
@@ -95,6 +96,7 @@ export class Game {
     this.obstacles = null;
     this.ramps = null;
     this.herds = null;
+    this.vehicles = null;
     this.feathers = null;
     this.powerupPickups = null;
     this.goldenEggPickups = null;
@@ -216,6 +218,9 @@ export class Game {
     this.herds = new HerdManager(this.scene);
     this.herds.init();
 
+    this.vehicles = new FarmVehicleManager(this.scene, this.bus);
+    this.vehicles.init();
+
     this.feathers = new FeatherManager(this.scene);
     this.feathers.init();
 
@@ -235,6 +240,7 @@ export class Game {
       obstacles: this.obstacles,
       ramps: this.ramps,
       herds: this.herds,
+      vehicles: this.vehicles,
       feathers: this.feathers,
       powerupPickups: this.powerupPickups,
       goldenEggPickups: this.goldenEggPickups,
@@ -599,6 +605,8 @@ export class Game {
       this.hud.showToast(this.i18n.t('hud.speed_surge'), true);
     });
 
+    this.bus.on('vehicle:horn', () => this.audio.playVehicleHorn());
+
     this.bus.on('powerup:start', ({ id }) => {
       this.audio.playPowerupStart();
       this.hud.showToast(this.i18n.t(`powerup.${id}`), true);
@@ -630,6 +638,7 @@ export class Game {
       this.obstacles.shiftZ(deltaZ);
       this.ramps.shiftZ(deltaZ);
       this.herds.shiftZ(deltaZ);
+      this.vehicles.shiftZ(deltaZ);
       this.feathers.shiftZ(deltaZ);
       this.powerupPickups.shiftZ(deltaZ);
       this.goldenEggPickups.shiftZ(deltaZ);
@@ -656,6 +665,7 @@ export class Game {
     this.obstacles.reset();
     this.ramps.reset();
     this.herds.reset();
+    this.vehicles.reset();
     this.feathers.reset();
     this.powerupPickups.reset();
     this.goldenEggPickups.reset();
@@ -706,6 +716,7 @@ export class Game {
     this.obstacles.reset();
     this.ramps.reset();
     this.herds.reset();
+    this.vehicles.reset();
     this.feathers.reset();
     this.powerupPickups.reset();
     this.goldenEggPickups.reset();
@@ -768,6 +779,7 @@ export class Game {
     this.obstacles.clearInRange(zMin, zMax);
     this.ramps.clearInRange(zMin, zMax);
     this.herds.clearInRange(zMin, zMax);
+    this.vehicles.clearInRange(zMin, zMax);
   }
 
   _groundHeightAt(x, z, y) {
@@ -778,6 +790,11 @@ export class Game {
     const herdH = this.herds.getTopHeightAt(x, z, y);
     if (herdH !== null && herdH >= height) {
       height = herdH;
+      onHerd = true;
+    }
+    const vehH = this.vehicles.getTopHeightAt(x, z, y);
+    if (vehH !== null && vehH >= height) {
+      height = vehH;
       onHerd = true;
     }
     return { height, onHerd };
@@ -838,7 +855,16 @@ export class Game {
     mEggBtn.addEventListener('click', () => {
       this.eggOpeningUI.show(this.storage.data, 1);
     });
-    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn);
+    const vehBtn = document.createElement('button');
+    vehBtn.textContent = 'Spawn Truck';
+    vehBtn.addEventListener('click', () => {
+      if (!this.state.is(GameState.RUNNING)) return;
+      this.vehicles.spawn('pickup', (this.player.lane + 1) % 3, this.player.z - 45);
+      this.vehicles.spawn('hay_truck', this.player.lane, this.player.z - 75);
+      this.vehicles.spawn('mud_puddle', this.player.lane, this.player.z - 22);
+      this.vehicles.spawn('rolling_bale', 0, this.player.z - 34);
+    });
+    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn);
     panel.appendChild(toggleRow);
 
     const speedGraph = document.createElement('canvas');
@@ -1030,7 +1056,7 @@ export class Game {
     if (this.godMode || this.player.isFlying || this.player.invulnTimer > 0) return;
 
     const pBox = this.player.getHitbox();
-    const lists = [this.obstacles.active, this.herds.active];
+    const lists = [this.obstacles.active, this.herds.active, this.vehicles.getCollidables()];
     for (let l = 0; l < lists.length; l += 1) {
       const arr = lists[l];
       for (let i = 0; i < arr.length; i += 1) {
@@ -1096,7 +1122,10 @@ export class Game {
       const prevX = this.player.x;
       this.powerups.update(dt);
       this.herds.update(dt, this.player.z);
+      const vehState = this.vehicles.update(dt, this.player.x, this.player.z);
+      this.player.surfaceSpeedMult = vehState.surfaceSpeedMult;
       const distDelta = this.player.update(dt, this._groundHeightAt);
+      this.vehicles.clearBehind(this.player.z + 28);
       const todayIso = new Date().toISOString().slice(0, 10);
       const targetWord = this.i18n.t('daily.word').toUpperCase();
       const nextLetter = this.missions.syncDailyLetters(todayIso, targetWord);
@@ -1167,7 +1196,9 @@ export class Game {
         comboTimeRatio: this.combo.timeRatio,
         sledCharges: this.storage.data.wallet.sledCharges,
         sledActive: this.powerups.isActive('sled'),
-        approachingHerd: Boolean(this.herds.getApproachingMovingHerd(this.player.z)),
+        approachingHerd:
+          Boolean(this.herds.getApproachingMovingHerd(this.player.z)) ||
+          vehState.approachingVehicle,
         activePowerups: this.powerups.getActiveList(),
       });
     } else if (this.state.is(GameState.GAMEOVER)) {
@@ -1344,6 +1375,7 @@ export class Game {
     if (this.goldenEggPickups) this.goldenEggPickups.dispose();
     if (this.powerupPickups) this.powerupPickups.dispose();
     if (this.feathers) this.feathers.dispose();
+    if (this.vehicles) this.vehicles.dispose();
     if (this.herds) this.herds.dispose();
     if (this.ramps) this.ramps.dispose();
     if (this.obstacles) this.obstacles.dispose();

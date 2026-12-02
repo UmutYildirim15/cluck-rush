@@ -22,8 +22,8 @@
 | V2-A: Quick Wins (Hen Footprint, Speed, Icons, Names, Orbit) | Done | HenH <= 14%/22% + occlusion guard, chick outline, distance speed curve (14->50) + speed lines + wind audio + graph, zero emojis (35/35 tests), SVG sprite, farm-signage UI, Top-10 player names + tabs, 3D orbit inspector verified in browser (0 errors) |
 | V2-B: Stylized Realism (PBR, IBL, Post-FX, Quality Tiers) | Done | PBR MeshStandardMaterial, procedural dirt/grass/hay/wood/fabric textures, ACES Filmic, PMREM IBL, PCF shadows, UnrealBloom PostFX, water shader, Low/Med/High/Ultra/Auto + dynamic res scaler verified in browser (120 FPS, 0 errors); before/after saved in `docs/screens/` |
 | V2-C: 16 Characters, Gear Skins, Wardrobe & Mystery Egg | Done | 16 distinct characters (Pip..Ember), 29 gear skins across Wings/Magnet/Boots/Sled, unified Wardrobe, 6-phase animated Mystery Egg opening + pity timer/duplicate tests (37/37 passing), score-based egg bonus verified in browser (0 errors) |
-| V2-D: 30+ Obstacles, Vehicles, Stampedes & Events | In Progress | Building 36+ obstacle variant catalog across 10 kinds, oncoming & static farm vehicles (pickup, hay/livestock/milk trucks, tractor train, harvester), crossing/timed/surface/dynamic hazards |
-| V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | Pending | — |
+| V2-D: 30+ Obstacles, Vehicles, Stampedes & Events | Done | 36+ obstacle variants across 10 kinds, oncoming red Pickup & blue Hay Truck with headlights/horns/beacons, mud puddle slowdown, rolling crossing bale verified in browser (0 errors) |
+| V2-E: LevelDirector, 150+ Patterns, Validator v2 (100k Fuzz) & Editor | In Progress | Building `patternsV2.js` (150+ patterns + 14 set pieces), `LevelDirector`, Validator v2 + 100k fuzz test, and lazy-loaded `?debug=1&editor=1` Pattern Editor |
 | V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | Pending | — |
 | V2-G: Music Engine (12+ Tracks) & Upgraded SFX | Pending | — |
 | V2-H: Accessibility, PWA, Achievements, Save Export & Final QA | Pending | — |
