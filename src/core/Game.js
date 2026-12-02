@@ -24,6 +24,7 @@ import { PowerUpSystem } from '../systems/PowerUpSystem.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
+import { Spawner } from '../world/Spawner.js';
 import { TOURS } from '../data/tours.js';
 import { SKINS } from '../data/skins.js';
 
@@ -70,6 +71,7 @@ export class Game {
     this.combo = null;
     this.score = null;
     this.powerups = null;
+    this.spawner = null;
     this.cameraRig = null;
     this.hud = null;
     this.input = null;
@@ -81,8 +83,6 @@ export class Game {
     this.runGoldenEggs = 0;
     this.runMysteryEggs = 0;
 
-    this._nextTestSpawnZ = -26;
-    this._testSpawnIdx = 0;
     this._lastCollisionLabel = 'none';
 
     this._fpsEl = null;
@@ -157,6 +157,16 @@ export class Game {
 
     this.mysteryEggPickups = new MysteryEggManager(this.scene);
     this.mysteryEggPickups.init();
+
+    this.spawner = new Spawner({
+      obstacles: this.obstacles,
+      ramps: this.ramps,
+      herds: this.herds,
+      feathers: this.feathers,
+      powerupPickups: this.powerupPickups,
+      goldenEggPickups: this.goldenEggPickups,
+      mysteryEggPickups: this.mysteryEggPickups,
+    });
 
     this.hud = new HUD(this.uiRoot, this.i18n, {
       onPause: () => {},
@@ -254,7 +264,7 @@ export class Game {
       this.powerupPickups.shiftZ(deltaZ);
       this.goldenEggPickups.shiftZ(deltaZ);
       this.mysteryEggPickups.shiftZ(deltaZ);
-      this._nextTestSpawnZ += deltaZ;
+      this.spawner.shiftZ(deltaZ);
     });
   }
 
@@ -303,13 +313,9 @@ export class Game {
     this.cameraRig.snapTo(0);
     this.runGoldenEggs = 0;
     this.runMysteryEggs = 0;
-    this._nextTestSpawnZ = -26;
-    this._testSpawnIdx = 0;
     this._lastCollisionLabel = 'none';
-    this.feathers.spawnLine(1, -6, 9, 0.9, 2.0, true);
-    this.powerupPickups.spawn('magnet', 1, 1.1, -20);
-    this.goldenEggPickups.spawn(0, 1.1, -34);
-    this.mysteryEggPickups.spawn(2, 1.1, -46);
+    this.spawner.reset();
+    this.feathers.spawnLine(1, -6, 6, 0.9, 2.0, false);
     this.hud.setVisible(true);
     if (!this.state.is(GameState.RUNNING)) {
       this.state.transition(GameState.RUNNING);
@@ -479,55 +485,28 @@ export class Game {
     });
     panel.appendChild(skinRow);
 
+    const patRow = document.createElement('div');
+    patRow.className = 'debug-row';
+    const patSel = document.createElement('select');
+    for (const id of this.spawner.library.getAllIds()) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = id;
+      patSel.appendChild(opt);
+    }
+    const patBtn = document.createElement('button');
+    patBtn.textContent = 'Spawn Pat';
+    patBtn.addEventListener('click', () => this.spawner.forcePattern(patSel.value));
+    patRow.append(patSel, patBtn);
+    panel.appendChild(patRow);
+
     this.debugRoot.appendChild(panel);
     this._debugPanelEl = panel;
     this._debugStatsEl = stats;
   }
 
-  _spawnTestHerdsAndObstacles() {
-    const speciesList = ['cow', 'sheep', 'horse', 'donkey'];
-    const puTypes = ['wings', 'magnet', 'boots', 'doubleYolk'];
-    while (this._nextTestSpawnZ > this.player.z - 150) {
-      const sp = speciesList[this._testSpawnIdx % speciesList.length];
-      const lane = this._testSpawnIdx === 0 ? 1 : this._testSpawnIdx % 3;
-      const isMoving = this._testSpawnIdx > 0 && this._testSpawnIdx % 3 === 2;
-      const count = 3;
-      const frontZ = this._nextTestSpawnZ;
-
-      if (!isMoving) {
-        this.ramps.spawn(lane, frontZ + BALANCE.RAMP_LENGTH * 0.5, BALANCE.HERD_HEIGHTS[sp]);
-        this.feathers.spawnLine(lane, frontZ - 1, 5, BALANCE.HERD_HEIGHTS[sp] + 0.9, 2.0, true);
-      }
-      this.herds.spawn(sp, lane, frontZ, count, isMoving);
-
-      const otherLane = (lane + 1) % 3;
-      const obsType = this._testSpawnIdx % 2 === 0 ? 'bale' : 'beam';
-      this.obstacles.spawn(obsType, otherLane, frontZ - 4);
-      if (obsType === 'bale') {
-        this.feathers.spawnJumpArc(otherLane, frontZ - 4, 2.3);
-      }
-
-      const openLane = (lane + 2) % 3;
-      this.feathers.spawnLine(openLane, frontZ, 5, 0.9, 2.2, false);
-      if (this._testSpawnIdx % 3 === 1) {
-        this.powerupPickups.spawn(
-          puTypes[this._testSpawnIdx % puTypes.length],
-          openLane,
-          1.15,
-          frontZ - 12
-        );
-      }
-
-      this._nextTestSpawnZ -= 26;
-      this._testSpawnIdx += 1;
-    }
-    this.obstacles.clearBehind(this.player.z + 18);
-    this.ramps.clearBehind(this.player.z + 18);
-    this.herds.clearBehind(this.player.z + 24);
-    this.feathers.clearBehind(this.player.z + 14);
-    this.powerupPickups.clearBehind(this.player.z + 14);
-    this.goldenEggPickups.clearBehind(this.player.z + 14);
-    this.mysteryEggPickups.clearBehind(this.player.z + 14);
+  _spawnWorldContent() {
+    this.spawner.update(this.player.z, this.player.distance, this.player.speed);
   }
 
   _tryAbsorbWithSled() {
@@ -614,7 +593,7 @@ export class Game {
       this.powerups.update(dt);
       this.herds.update(dt, this.player.z);
       const distDelta = this.player.update(dt, this._groundHeightAt);
-      this._spawnTestHerdsAndObstacles();
+      this._spawnWorldContent();
       this._checkCollisions(prevX);
 
       const magnetOn = this.powerups.isActive('magnet');

@@ -10,8 +10,8 @@
 | M5: Giant Hen, Chase & Caught Flow | Done | Madam Cluck procedural model, stomping camera shake, ChaseSystem (1st stumble closes to 4.5, 2nd within 25s = caught), red vignette, Play Again verified in browser (0 errors) |
 | M6: Feathers, Combo, Score & HUD | Done | InstancedMesh white/colored feathers, ComboSystem (×1→×3, 1.5s window), ScoreSystem + 6 unit tests, live HUD verified in browser (120 FPS, 0 errors) |
 | M7: Power-ups & Mystery Egg | Done | PowerUpSystem (stackable, levels 1–5), Wing Boost (y=7.5 + sky feathers), Horseshoe Magnet, Rubber Boots, Double Yolk, Hay Sled (absorbs hit), GoldenEgg, MysteryEgg verified in browser (0 errors) |
-| M8: Pattern Library, Validator & Tiers | In Progress | Building patterns.js (Tiers 0–4), PatternValidator + Vitest tests, PatternLibrary, and seeded Spawner |
-| M9: Menus, 5 Chick Skins, Shop & Revive | Pending | — |
+| M8: Pattern Library, Validator & Tiers | Done | 19 validated patterns across Tiers 0–4, PatternValidator + 7 unit tests (25/25 passing), seeded Spawner + debug pattern picker verified in browser (0 errors) |
+| M9: Menus, 5 Chick Skins, Shop & Revive | In Progress | Building Storage, MainMenu, ChickSelect (3D preview), Shop, Settings, PauseMenu (3-2-1 countdown), Revive & GameOver screens |
 | M10: Missions, Rank, Daily & Persistence | Pending | — |
 | M11: Tours, Rich Scenery, Particles & Rooster | Pending | — |
 | M12: Web Audio, Polish, Tutorial & 8 Languages | Pending | — |
