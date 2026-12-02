@@ -18,11 +18,13 @@ import { HaySled } from '../entities/HaySled.js';
 import { PowerUpPickupManager } from '../entities/PowerUps.js';
 import { GoldenEggManager } from '../entities/GoldenEgg.js';
 import { MysteryEggManager } from '../entities/MysteryEgg.js';
+import { LetterPickupManager } from '../entities/Letters.js';
 import { PlayerController } from '../systems/PlayerController.js';
 import { ChaseSystem } from '../systems/ChaseSystem.js';
 import { ComboSystem } from '../systems/ComboSystem.js';
 import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { PowerUpSystem } from '../systems/PowerUpSystem.js';
+import { MissionSystem } from '../systems/MissionSystem.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
@@ -32,6 +34,9 @@ import { Shop } from '../ui/Shop.js';
 import { Settings } from '../ui/Settings.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { GameOver } from '../ui/GameOver.js';
+import { MissionsUI } from '../ui/Missions.js';
+import { DailyRewardUI } from '../ui/DailyReward.js';
+import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
 import { DEFAULT_MENU_TOUR_INDEX, TOURS } from '../data/tours.js';
 import { getSkinById, SKINS } from '../data/skins.js';
 
@@ -78,11 +83,13 @@ export class Game {
     this.powerupPickups = null;
     this.goldenEggPickups = null;
     this.mysteryEggPickups = null;
+    this.letterPickups = null;
     this.player = null;
     this.chase = null;
     this.combo = null;
     this.score = null;
     this.powerups = null;
+    this.missions = null;
     this.cameraRig = null;
     this.input = null;
     this.loop = null;
@@ -95,6 +102,8 @@ export class Game {
     this.settingsUI = null;
     this.pauseMenu = null;
     this.gameOverUI = null;
+    this.missionsUI = null;
+    this.dailyUI = null;
 
     // Run transient state
     this.runGoldenEggs = 0;
@@ -144,6 +153,7 @@ export class Game {
     this.score = new ScoreSystem();
     this.powerups = new PowerUpSystem(this.bus);
     this.powerups.setLevels(this.storage.data.powerups.levels);
+    this.missions = new MissionSystem(this.storage, this.bus);
 
     this.chick = new Chick(this.storage.data.skins.selected);
     this.chick.init();
@@ -178,6 +188,9 @@ export class Game {
     this.mysteryEggPickups = new MysteryEggManager(this.scene);
     this.mysteryEggPickups.init();
 
+    this.letterPickups = new LetterPickupManager(this.scene);
+    this.letterPickups.init();
+
     this.spawner = new Spawner({
       obstacles: this.obstacles,
       ramps: this.ramps,
@@ -186,6 +199,7 @@ export class Game {
       powerupPickups: this.powerupPickups,
       goldenEggPickups: this.goldenEggPickups,
       mysteryEggPickups: this.mysteryEggPickups,
+      letterPickups: this.letterPickups,
     });
 
     this._initUI();
@@ -235,8 +249,16 @@ export class Game {
         this.mainMenu.hide();
         this.shop.show(this.storage.data);
       },
-      onMissions: () => this._showSimpleModal('missions.title', 'missions.set_reward'),
-      onDaily: () => this._showSimpleModal('daily.title', 'daily.word_hunt'),
+      onMissions: () => {
+        this.mainMenu.hide();
+        this.missionsUI.show(this.storage.data, this.missions.activeMissions);
+      },
+      onDaily: () => {
+        this.mainMenu.hide();
+        const today = new Date().toISOString().slice(0, 10);
+        this.missions.syncDailyLetters(today, this.i18n.t('daily.word').toUpperCase());
+        this.dailyUI.show(this.storage.data, today);
+      },
       onLeaderboard: () => this._showLeaderboardModal(),
       onSettings: () => {
         this._returnToPauseFromSettings = false;
@@ -335,6 +357,29 @@ export class Game {
         }
         this.storage.save();
       },
+    });
+
+    this.missionsUI = new MissionsUI(this.uiRoot, this.i18n, {
+      onClose: () => this.mainMenu.show(this.storage.data),
+    });
+
+    this.dailyUI = new DailyRewardUI(this.uiRoot, this.i18n, {
+      onClaimCalendar: () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const daily = this.storage.data.daily;
+        if (daily.lastClaimDate === today) return false;
+        const reward = FEED_CALENDAR_REWARDS[daily.calendarDay % 7];
+        if (reward.type === 'eggs') {
+          this.storage.data.wallet.goldenEggs += reward.amount;
+        } else {
+          this.storage.data.wallet.sledCharges += reward.amount;
+        }
+        daily.lastClaimDate = today;
+        daily.calendarDay = (daily.calendarDay + 1) % 7;
+        this.storage.save();
+        return true;
+      },
+      onClose: () => this.mainMenu.show(this.storage.data),
     });
   }
 
@@ -449,14 +494,29 @@ export class Game {
       this.hud.showToast(this.i18n.t('hud.near_miss', { bonus: pts }), false);
     });
 
+    this.bus.on('player:jump', () => this.missions.addProgress('jump_count', 1));
+    this.bus.on('player:roll', () => this.missions.addProgress('roll_count', 1));
+
+    this.bus.on('rank:up', ({ rank, eggsReward }) => {
+      this.score.rankMult = rank;
+      this.hud.showToast(`⭐ RANK ${rank}! +${eggsReward} 🥚`, true);
+    });
+
+    this.bus.on('daily:word_complete', ({ word, eggsReward }) => {
+      this.hud.showToast(`🔤 ${word}! +${eggsReward} 🥚`, true);
+    });
+
     this.bus.on('powerup:start', ({ id }) => {
       this.hud.showToast(this.i18n.t(`powerup.${id}`), true);
       if (id === 'wings') {
+        this.missions.addProgress('use_wings', 1);
         this.player.isFlying = true;
         this._spawnSkyFeathers();
       } else if (id === 'boots') {
         this.player.hasBoots = true;
         this.chick.setBootsVisible(true);
+      } else if (id === 'sled') {
+        this.missions.addProgress('use_sled', 1);
       }
     });
 
@@ -480,6 +540,7 @@ export class Game {
       this.powerupPickups.shiftZ(deltaZ);
       this.goldenEggPickups.shiftZ(deltaZ);
       this.mysteryEggPickups.shiftZ(deltaZ);
+      this.letterPickups.shiftZ(deltaZ);
       this.spawner.shiftZ(deltaZ);
     });
   }
@@ -503,6 +564,7 @@ export class Game {
     this.powerupPickups.reset();
     this.goldenEggPickups.reset();
     this.mysteryEggPickups.reset();
+    this.letterPickups.reset();
     this.world.reset();
     this.world.environment.autoCycle = false;
     this.world.environment.setTourImmediate(DEFAULT_MENU_TOUR_INDEX); // Sunset Harvest
@@ -542,6 +604,7 @@ export class Game {
     this.powerupPickups.reset();
     this.goldenEggPickups.reset();
     this.mysteryEggPickups.reset();
+    this.letterPickups.reset();
     this.world.reset();
     this.world.environment.setTourImmediate(0); // Start run at Sunrise Farm
     this.world.environment.autoCycle = true;
@@ -880,7 +943,10 @@ export class Game {
       this.powerups.update(dt);
       this.herds.update(dt, this.player.z);
       const distDelta = this.player.update(dt, this._groundHeightAt);
-      this.spawner.update(this.player.z, this.player.distance, this.player.speed);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const targetWord = this.i18n.t('daily.word').toUpperCase();
+      const nextLetter = this.missions.syncDailyLetters(todayIso, targetWord);
+      this.spawner.update(this.player.z, this.player.distance, this.player.speed, { nextLetter });
       this._checkCollisions(prevX);
 
       const magnetOn = this.powerups.isActive('magnet');
@@ -890,6 +956,8 @@ export class Game {
         const weight = f.colored ? BALANCE.COLORED_FEATHER_MULT : 1;
         this.combo.addFeather(weight);
         this.score.addFeather(f.colored, this.combo.multiplier, doubleOn);
+        this.missions.addProgress('collect_feathers', weight);
+        this.missions.setMaxProgress('reach_combo', this.combo.multiplier);
         this.bus.emit('feather:collected', {
           colored: f.colored,
           comboCount: this.combo.count,
@@ -915,6 +983,11 @@ export class Game {
         this.bus.emit('mystery:collected');
       });
 
+      this.letterPickups.update(dt, this.player, (ch) => {
+        this.missions.collectLetter(ch, targetWord);
+        this.hud.showToast(`🔤 ${ch}`, false);
+      });
+
       this.combo.update(dt);
       this.score.addDistance(
         distDelta,
@@ -923,6 +996,9 @@ export class Game {
         this.player.isOnHerd,
         this.player.isFlying
       );
+      this.missions.addProgress('run_distance', distDelta);
+      if (this.player.isOnHerd) this.missions.addProgress('herd_distance', distDelta);
+      this.missions.setMaxProgress('score_single', this.score.displayScore);
       this.chase.update(dt, this.player.isFlying);
 
       this.hud.update(dt, {
@@ -1010,6 +1086,7 @@ export class Game {
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
     if (this.hud) this.hud.dispose();
+    if (this.letterPickups) this.letterPickups.dispose();
     if (this.mysteryEggPickups) this.mysteryEggPickups.dispose();
     if (this.goldenEggPickups) this.goldenEggPickups.dispose();
     if (this.powerupPickups) this.powerupPickups.dispose();
