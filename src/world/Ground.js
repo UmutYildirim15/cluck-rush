@@ -24,17 +24,22 @@ export function createGroundChunk(chunkIndex = 0) {
   road.receiveShadow = true;
   group.add(road);
 
-  // 2. Subtle wheel ruts / lane dividers (3 lanes at -2.4, 0, +2.4)
+  // 2. Subtle wheel ruts / lane dividers (InstancedMesh = 1 draw call per chunk)
   const rutGeo = getCachedGeometry('chunk_rut', () => new THREE.PlaneGeometry(0.28, len));
   const rutMat = getToonMaterial(COLORS.DIRT_RUT, { flatShading: false });
   const rutOffsets = [-3.2, -1.6, -0.8, 0.8, 1.6, 3.2];
+  const rutInst = new THREE.InstancedMesh(rutGeo, rutMat, rutOffsets.length);
+  const rutDummy = new THREE.Object3D();
   for (let i = 0; i < rutOffsets.length; i += 1) {
-    const rut = new THREE.Mesh(rutGeo, rutMat);
-    rut.rotation.x = -Math.PI / 2;
-    rut.position.set(rutOffsets[i], 0.01, 0);
-    rut.receiveShadow = true;
-    group.add(rut);
+    rutDummy.position.set(rutOffsets[i], 0.01, 0);
+    rutDummy.rotation.set(-Math.PI / 2, 0, 0);
+    rutDummy.scale.set(1, 1, 1);
+    rutDummy.updateMatrix();
+    rutInst.setMatrixAt(i, rutDummy.matrix);
   }
+  rutInst.instanceMatrix.needsUpdate = true;
+  rutInst.receiveShadow = true;
+  group.add(rutInst);
 
   // 3. Grass farmland strips on left & right
   const grassW = 70;
