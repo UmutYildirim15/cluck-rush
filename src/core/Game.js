@@ -7,8 +7,10 @@ import { Input } from './Input.js';
 import { i18n } from './I18n.js';
 import { World } from '../world/World.js';
 import { Chick } from '../entities/Chick.js';
+import { HayObstacles } from '../entities/HayObstacles.js';
 import { PlayerController } from '../systems/PlayerController.js';
 import { CameraRig } from '../systems/CameraRig.js';
+import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { TOURS } from '../data/tours.js';
 import { SKINS } from '../data/skins.js';
 
@@ -34,16 +36,22 @@ export class Game {
     this.debugEnabled =
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('debug') === '1';
+    this.godMode = false;
 
     this.renderer = null;
     this.scene = null;
     this.camera = null;
     this.world = null;
     this.chick = null;
+    this.obstacles = null;
     this.player = null;
     this.cameraRig = null;
     this.input = null;
     this.loop = null;
+
+    this._nextTestSpawnZ = -28;
+    this._testSpawnIdx = 0;
+    this._lastCollisionLabel = 'none';
 
     this._fpsEl = null;
     this._debugPanelEl = null;
@@ -74,12 +82,15 @@ export class Game {
 
     this.world = new World(this.scene, this.bus);
     this.world.init();
-    this.world.environment.setTourImmediate(1); // Noon Fields for clear visibility
+    this.world.environment.setTourImmediate(1);
 
     this.player = new PlayerController(this.bus);
     this.chick = new Chick('pip');
     this.chick.init();
     this.scene.add(this.chick.group);
+
+    this.obstacles = new HayObstacles(this.scene);
+    this.obstacles.init();
 
     this.input = new Input(this.bus, this.canvas);
     this.input.init();
@@ -99,6 +110,8 @@ export class Game {
     this.bus.on('world:shift', (deltaZ) => {
       this.player.shiftZ(deltaZ);
       this.cameraRig.shiftZ(deltaZ);
+      this.obstacles.shiftZ(deltaZ);
+      this._nextTestSpawnZ += deltaZ;
     });
 
     this._createFpsBadge();
@@ -110,7 +123,6 @@ export class Game {
 
     this.cameraRig.snapTo(0);
     this.state.transition(GameState.MENU);
-    // Start directly into RUNNING for M2 testing (Main Menu arrives in M9)
     this.state.transition(GameState.RUNNING);
 
     this.loop = new Loop(
@@ -141,6 +153,24 @@ export class Game {
     stats.textContent = 'FPS: 60 | Calls: 0 | Tris: 0';
     panel.appendChild(title);
     panel.appendChild(stats);
+
+    const toggleRow = document.createElement('div');
+    toggleRow.className = 'debug-row';
+    const hbBtn = document.createElement('button');
+    hbBtn.textContent = 'Hitboxes: OFF';
+    hbBtn.addEventListener('click', () => {
+      const next = !this.obstacles.showHitboxes;
+      this.obstacles.setShowHitboxes(next);
+      hbBtn.textContent = `Hitboxes: ${next ? 'ON' : 'OFF'}`;
+    });
+    const godBtn = document.createElement('button');
+    godBtn.textContent = 'God: OFF';
+    godBtn.addEventListener('click', () => {
+      this.godMode = !this.godMode;
+      godBtn.textContent = `God: ${this.godMode ? 'ON' : 'OFF'}`;
+    });
+    toggleRow.append(hbBtn, godBtn);
+    panel.appendChild(toggleRow);
 
     const tourRow = document.createElement('div');
     tourRow.className = 'debug-row';
@@ -173,6 +203,60 @@ export class Game {
     this._debugStatsEl = stats;
   }
 
+  _spawnTestObstacles() {
+    const types = ['bale', 'beam', 'stack'];
+    while (this._nextTestSpawnZ > this.player.z - 140) {
+      const type = types[this._testSpawnIdx % types.length];
+      const lane = this._testSpawnIdx % 3;
+      this.obstacles.spawn(type, lane, this._nextTestSpawnZ);
+      this._nextTestSpawnZ -= 18;
+      this._testSpawnIdx += 1;
+    }
+    this.obstacles.clearBehind(this.player.z + 16);
+  }
+
+  _checkCollisions(prevX) {
+    if (this.godMode || this.player.isFlying || this.player.invulnTimer > 0) return;
+
+    const pBox = this.player.getHitbox();
+    for (let i = 0; i < this.obstacles.active.length; i += 1) {
+      const obs = this.obstacles.active[i];
+      if (Math.abs(obs.z - this.player.z) > 4) continue;
+
+      const outcome = classifyCollision(pBox, prevX, obs);
+      if (outcome === 'side_scrape') {
+        this._lastCollisionLabel = `side_scrape (${obs.type})`;
+        this.player.bounceBackLane();
+        this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
+        this.player.stumbleAnimTimer = 0.45;
+        this.cameraRig.shake(0.32, 0.25);
+        this.bus.emit('player:stumble', { reason: 'side_scrape', obs });
+        return;
+      }
+      if (outcome === 'stumble') {
+        this._lastCollisionLabel = `stumble (${obs.type})`;
+        this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
+        this.player.stumbleAnimTimer = 0.45;
+        this.cameraRig.shake(0.32, 0.25);
+        this.bus.emit('player:stumble', { reason: obs.type, obs });
+        return;
+      }
+      if (outcome === 'crash') {
+        this._lastCollisionLabel = `crash (${obs.type})`;
+        this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME * 2;
+        this.player.stumbleAnimTimer = 0.55;
+        this.cameraRig.shake(0.55, 0.35);
+        this.bus.emit('player:crash', { obs });
+        return;
+      }
+
+      if (!obs.nearMissed && checkNearMiss(pBox, obs.box)) {
+        obs.nearMissed = true;
+        this.bus.emit('player:near_miss', { obs });
+      }
+    }
+  }
+
   /**
    * Fixed-timestep update.
    * @param {number} dt
@@ -180,7 +264,10 @@ export class Game {
   update(dt) {
     const isMenu = this.state.is(GameState.MENU);
     if (this.state.is(GameState.RUNNING)) {
+      const prevX = this.player.x;
       this.player.update(dt);
+      this._spawnTestObstacles();
+      this._checkCollisions(prevX);
     }
 
     this.world.update(dt, this.player.z);
@@ -210,7 +297,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | Lane: ${this.player.lane} | Y: ${this.player.y.toFixed(1)}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | Lane: ${this.player.lane} | LastHit: ${this._lastCollisionLabel}`;
     }
   }
 
@@ -226,6 +313,7 @@ export class Game {
     if (this.loop) this.loop.stop();
     if (this.input) this.input.dispose();
     window.removeEventListener('resize', this._onResize);
+    if (this.obstacles) this.obstacles.dispose();
     if (this.chick) this.chick.dispose();
     if (this.world) this.world.dispose();
     if (this._fpsEl) this._fpsEl.remove();
