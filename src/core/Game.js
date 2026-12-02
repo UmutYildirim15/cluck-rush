@@ -4,6 +4,8 @@ import { EventBus } from './EventBus.js';
 import { GameState, StateMachine } from './StateMachine.js';
 import { Loop } from './Loop.js';
 import { i18n } from './I18n.js';
+import { World } from '../world/World.js';
+import { TOURS } from '../data/tours.js';
 
 /**
  * Main game orchestrator.
@@ -31,7 +33,13 @@ export class Game {
     this.renderer = null;
     this.scene = null;
     this.camera = null;
+    this.world = null;
     this.loop = null;
+
+    // Temporary M1 forward scroll position (replaced by PlayerController in M2)
+    this._previewZ = 0;
+    this._previewSpeed = BALANCE.SPEED_START;
+
     this._fpsEl = null;
     this._debugPanelEl = null;
     this._debugStatsEl = null;
@@ -50,7 +58,6 @@ export class Game {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x87ceeb);
 
     this.camera = new THREE.PerspectiveCamera(
       BALANCE.CAMERA_FOV_MIN,
@@ -61,11 +68,10 @@ export class Game {
     this.camera.position.set(0, BALANCE.CAMERA_BASE_Y, BALANCE.CAMERA_BASE_Z);
     this.camera.lookAt(0, BALANCE.CAMERA_LOOK_Y, BALANCE.CAMERA_LOOK_Z);
 
-    const hemi = new THREE.HemisphereLight(0xfff5e0, 0x6b8e23, 0.9);
-    this.scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xfff2cc, 1.1);
-    dir.position.set(12, 24, 10);
-    this.scene.add(dir);
+    this.world = new World(this.scene, this.bus);
+    this.world.init();
+    // Show Noon Fields during M1 endless road preview
+    this.world.environment.setTourImmediate(1);
 
     this._createFpsBadge();
     if (this.debugEnabled) {
@@ -103,6 +109,23 @@ export class Game {
     stats.textContent = 'FPS: 60 | Calls: 0 | Tris: 0';
     panel.appendChild(title);
     panel.appendChild(stats);
+
+    // Tour switcher
+    const tourRow = document.createElement('div');
+    tourRow.className = 'debug-row';
+    const tourLabel = document.createElement('span');
+    tourLabel.textContent = 'Tour:';
+    tourRow.appendChild(tourLabel);
+    TOURS.forEach((tour, idx) => {
+      const btn = document.createElement('button');
+      btn.textContent = tour.id;
+      btn.addEventListener('click', () => {
+        this.world.environment.transitionToTour(idx);
+      });
+      tourRow.appendChild(btn);
+    });
+    panel.appendChild(tourRow);
+
     this.debugRoot.appendChild(panel);
     this._debugPanelEl = panel;
     this._debugStatsEl = stats;
@@ -110,10 +133,16 @@ export class Game {
 
   /**
    * Fixed-timestep update.
-   * @param {number} _dt
+   * @param {number} dt
    */
-  update(_dt) {
-    // Subsystems will update here in M1+
+  update(dt) {
+    this._previewZ -= this._previewSpeed * dt;
+    const shift = this.world.update(dt, this._previewZ);
+    if (shift !== 0) {
+      this._previewZ += shift;
+    }
+    this.camera.position.set(0, BALANCE.CAMERA_BASE_Y, this._previewZ + BALANCE.CAMERA_BASE_Z);
+    this.camera.lookAt(0, BALANCE.CAMERA_LOOK_Y, this._previewZ + BALANCE.CAMERA_LOOK_Z);
   }
 
   /**
@@ -128,7 +157,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | State: ${this.state.current}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | Shifts: ${this.world.originShiftCount}`;
     }
   }
 
@@ -143,6 +172,7 @@ export class Game {
   dispose() {
     if (this.loop) this.loop.stop();
     window.removeEventListener('resize', this._onResize);
+    if (this.world) this.world.dispose();
     if (this._fpsEl) this._fpsEl.remove();
     if (this._debugPanelEl) this._debugPanelEl.remove();
     if (this.renderer) this.renderer.dispose();

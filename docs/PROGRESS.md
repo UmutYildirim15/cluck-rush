@@ -3,8 +3,8 @@
 | Milestone | Status | Notes |
 |---|---|---|
 | M0: Project Skeleton & i18n Core | Done | Vite, Three.js, Vitest, ESLint/Prettier, Loop, StateMachine, EventBus, Pool, I18n (`en`), debug overlay verified in browser (0 console errors) |
-| M1: World, Road, Sky & Floating Origin | In Progress | Building gradient sky dome, sun, clouds, endless dirt road, wooden fences, chunk streaming, and floating origin |
-| M2: Chick, Controls & CameraRig | Pending | — |
+| M1: World, Road, Sky & Floating Origin | Done | Gradient sky dome, sun/halo, instanced clouds, bird flock, 4 tour palettes, 40-unit road/fence chunks, floating origin verified in browser (120 FPS, ~88 calls, 0 errors) |
+| M2: Chick, Controls & CameraRig | In Progress | Building procedural Chick (5 skins + animations), Input (keyboard + touch), PlayerController, and CameraRig |
 | M3: Hay Obstacles & Collisions | Pending | — |
 | M4: Animal Herds, Ramps & Back Running | Pending | — |
 | M5: Giant Hen, Chase & Caught Flow | Pending | — |
