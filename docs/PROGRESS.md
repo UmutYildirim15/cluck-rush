@@ -11,7 +11,7 @@
 | M6: Feathers, Combo, Score & HUD | Done | InstancedMesh white/colored feathers, ComboSystem (×1→×3, 1.5s window), ScoreSystem + 6 unit tests, live HUD verified in browser (120 FPS, 0 errors) |
 | M7: Power-ups & Mystery Egg | Done | PowerUpSystem (stackable, levels 1–5), Wing Boost (y=7.5 + sky feathers), Horseshoe Magnet, Rubber Boots, Double Yolk, Hay Sled (absorbs hit), GoldenEgg, MysteryEgg verified in browser (0 errors) |
 | M8: Pattern Library, Validator & Tiers | Done | 19 validated patterns across Tiers 0–4, PatternValidator + 7 unit tests (25/25 passing), seeded Spawner + debug pattern picker verified in browser (0 errors) |
-| M9: Menus, 5 Chick Skins, Shop & Revive | In Progress | Building Storage, MainMenu, ChickSelect (3D preview), Shop, Settings, PauseMenu (3-2-1 countdown), Revive & GameOver screens |
-| M10: Missions, Rank, Daily & Persistence | Pending | — |
+| M9: Menus, 5 Chick Skins, Shop & Revive | Done | Storage + 3 migration tests (28/28 passing), Main Menu on 3D Sunset Farm, 5-Chick Select 3D preview, Shop, Settings, Pause (3-2-1), Revive (5s), Game Over verified in browser (0 errors) |
+| M10: Missions, Rank, Daily & Persistence | In Progress | Building MissionSystem (sets of 3, Ranks 1–30), Daily Letter Hunt (3D letters), 7-Day Feed Calendar, and Missions/Daily UI modals |
 | M11: Tours, Rich Scenery, Particles & Rooster | Pending | — |
 | M12: Web Audio, Polish, Tutorial & 8 Languages | Pending | — |

@@ -4,8 +4,10 @@ import { EventBus } from './EventBus.js';
 import { GameState, StateMachine } from './StateMachine.js';
 import { Loop } from './Loop.js';
 import { Input } from './Input.js';
+import { Storage } from './Storage.js';
 import { i18n } from './I18n.js';
 import { World } from '../world/World.js';
+import { Spawner } from '../world/Spawner.js';
 import { Chick } from '../entities/Chick.js';
 import { GiantHen } from '../entities/GiantHen.js';
 import { HayObstacles } from '../entities/HayObstacles.js';
@@ -24,9 +26,14 @@ import { PowerUpSystem } from '../systems/PowerUpSystem.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
-import { Spawner } from '../world/Spawner.js';
-import { TOURS } from '../data/tours.js';
-import { SKINS } from '../data/skins.js';
+import { MainMenu } from '../ui/MainMenu.js';
+import { ChickSelect } from '../ui/ChickSelect.js';
+import { Shop } from '../ui/Shop.js';
+import { Settings } from '../ui/Settings.js';
+import { PauseMenu } from '../ui/PauseMenu.js';
+import { GameOver } from '../ui/GameOver.js';
+import { DEFAULT_MENU_TOUR_INDEX, TOURS } from '../data/tours.js';
+import { getSkinById, SKINS } from '../data/skins.js';
 
 /**
  * Main game orchestrator.
@@ -44,8 +51,12 @@ export class Game {
 
     this.bus = new EventBus();
     this.state = new StateMachine(this.bus, GameState.LOADING);
+    this.storage = new Storage();
+    this.storage.refreshDailySleds(new Date().toISOString().slice(0, 10));
+
     this.i18n = i18n;
-    this.i18n.setLanguage(this.i18n.detectLanguage());
+    const savedLang = this.storage.data.settings.language;
+    this.i18n.setLanguage(savedLang || this.i18n.detectLanguage());
 
     this.debugEnabled =
       typeof window !== 'undefined' &&
@@ -56,6 +67,7 @@ export class Game {
     this.scene = null;
     this.camera = null;
     this.world = null;
+    this.spawner = null;
     this.chick = null;
     this.giantHen = null;
     this.haySled = null;
@@ -71,27 +83,36 @@ export class Game {
     this.combo = null;
     this.score = null;
     this.powerups = null;
-    this.spawner = null;
     this.cameraRig = null;
-    this.hud = null;
     this.input = null;
     this.loop = null;
 
-    this.bestScore = 0;
-    this.goldenEggs = 5;
-    this.sledCharges = 3;
+    // UI screens
+    this.hud = null;
+    this.mainMenu = null;
+    this.chickSelect = null;
+    this.shop = null;
+    this.settingsUI = null;
+    this.pauseMenu = null;
+    this.gameOverUI = null;
+
+    // Run transient state
     this.runGoldenEggs = 0;
     this.runMysteryEggs = 0;
-
+    this.revivesUsed = 0;
+    this._reviveTimer = 0;
+    this._caughtCause = 'crash';
+    this._countdownTimer = 0;
     this._lastCollisionLabel = 'none';
+    this._returnToPauseFromSettings = false;
 
     this._fpsEl = null;
     this._vignetteEl = null;
-    this._overlayEl = null;
     this._debugPanelEl = null;
     this._debugStatsEl = null;
 
     this._onResize = this._onResize.bind(this);
+    this._onVisibilityChange = this._onVisibilityChange.bind(this);
     this._groundHeightAt = this._groundHeightAt.bind(this);
   }
 
@@ -101,7 +122,6 @@ export class Game {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -117,15 +137,15 @@ export class Game {
 
     this.world = new World(this.scene, this.bus);
     this.world.init();
-    this.world.environment.setTourImmediate(1);
 
     this.player = new PlayerController(this.bus);
     this.chase = new ChaseSystem();
     this.combo = new ComboSystem(this.bus);
     this.score = new ScoreSystem();
     this.powerups = new PowerUpSystem(this.bus);
+    this.powerups.setLevels(this.storage.data.powerups.levels);
 
-    this.chick = new Chick('pip');
+    this.chick = new Chick(this.storage.data.skins.selected);
     this.chick.init();
     this.scene.add(this.chick.group);
 
@@ -168,28 +188,24 @@ export class Game {
       mysteryEggPickups: this.mysteryEggPickups,
     });
 
-    this.hud = new HUD(this.uiRoot, this.i18n, {
-      onPause: () => {},
-      onSled: () => this.activateSled(),
-    });
-    this.hud.init();
+    this._initUI();
 
     this.input = new Input(this.bus, this.canvas);
     this.input.init();
 
     this._bindEvents();
-
     this._createVignette();
     this._createFpsBadge();
+    this._applySettings(this.storage.data.settings);
+
     if (this.debugEnabled) {
       this._createDebugPanel();
     }
 
     window.addEventListener('resize', this._onResize);
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
 
-    this.cameraRig.snapTo(0);
-    this.state.transition(GameState.MENU);
-    this.startRun();
+    this.enterMenu();
 
     this.loop = new Loop(
       (dt) => this.update(dt),
@@ -202,8 +218,209 @@ export class Game {
     }
   }
 
+  _initUI() {
+    this.hud = new HUD(this.uiRoot, this.i18n, {
+      onPause: () => this.pauseGame(),
+      onSled: () => this.activateSled(),
+    });
+    this.hud.init();
+
+    this.mainMenu = new MainMenu(this.uiRoot, this.i18n, {
+      onPlay: () => this.startRun(),
+      onChicks: () => {
+        this.mainMenu.hide();
+        this.chickSelect.show(this.storage.data);
+      },
+      onShop: () => {
+        this.mainMenu.hide();
+        this.shop.show(this.storage.data);
+      },
+      onMissions: () => this._showSimpleModal('missions.title', 'missions.set_reward'),
+      onDaily: () => this._showSimpleModal('daily.title', 'daily.word_hunt'),
+      onLeaderboard: () => this._showLeaderboardModal(),
+      onSettings: () => {
+        this._returnToPauseFromSettings = false;
+        this.mainMenu.hide();
+        this.settingsUI.show(this.storage.data.settings);
+      },
+    });
+
+    this.chickSelect = new ChickSelect(this.uiRoot, this.i18n, {
+      onPreview: (skinId) => this.chick.setSkin(skinId),
+      onSelect: (skinId) => {
+        this.storage.data.skins.selected = skinId;
+        this.storage.save();
+        this.chick.setSkin(skinId);
+      },
+      onBuy: (skinId) => {
+        const skin = getSkinById(skinId);
+        if (this.storage.data.wallet.goldenEggs < skin.price) return false;
+        this.storage.data.wallet.goldenEggs -= skin.price;
+        if (!this.storage.data.skins.unlocked.includes(skinId)) {
+          this.storage.data.skins.unlocked.push(skinId);
+        }
+        this.storage.data.skins.selected = skinId;
+        this.storage.save();
+        this.chick.setSkin(skinId);
+        return true;
+      },
+      onClose: () => this.mainMenu.show(this.storage.data),
+    });
+
+    this.shop = new Shop(this.uiRoot, this.i18n, {
+      onUpgrade: (id) => {
+        const lvl = this.storage.data.powerups.levels[id] || 1;
+        if (lvl >= BALANCE.POWERUP_MAX_LEVEL) return false;
+        const cost = BALANCE.POWERUP_UPGRADE_COSTS[lvl - 1];
+        if (this.storage.data.wallet.goldenEggs < cost) return false;
+        this.storage.data.wallet.goldenEggs -= cost;
+        this.storage.data.powerups.levels[id] = lvl + 1;
+        this.powerups.setLevels(this.storage.data.powerups.levels);
+        this.storage.save();
+        return true;
+      },
+      onBuySleds: () => {
+        const price = BALANCE.POWERUPS.sled.packPrice;
+        if (this.storage.data.wallet.goldenEggs < price) return false;
+        this.storage.data.wallet.goldenEggs -= price;
+        this.storage.data.wallet.sledCharges += BALANCE.POWERUPS.sled.packAmount;
+        this.storage.save();
+        return true;
+      },
+      onClose: () => this.mainMenu.show(this.storage.data),
+    });
+
+    this.settingsUI = new Settings(this.uiRoot, this.i18n, {
+      onChange: (patch) => {
+        Object.assign(this.storage.data.settings, patch);
+        this._applySettings(this.storage.data.settings);
+        this.storage.save();
+      },
+      onClose: () => {
+        if (this._returnToPauseFromSettings && this.state.is(GameState.PAUSED)) {
+          this.pauseMenu.show();
+        } else {
+          this.mainMenu.show(this.storage.data);
+        }
+      },
+    });
+
+    this.pauseMenu = new PauseMenu(this.uiRoot, this.i18n, {
+      onResume: () => this.resumeWithCountdown(),
+      onRestart: () => {
+        this.pauseMenu.hide();
+        this.startRun();
+      },
+      onSettings: () => {
+        this._returnToPauseFromSettings = true;
+        this.pauseMenu.hide();
+        this.settingsUI.show(this.storage.data.settings);
+      },
+      onMenu: () => {
+        this.pauseMenu.hide();
+        this.enterMenu();
+      },
+    });
+
+    this.gameOverUI = new GameOver(this.uiRoot, this.i18n, {
+      onRevive: () => this._performRevive(),
+      onSkipRevive: () => this._finishGameOver(),
+      onPlayAgain: () => this.startRun(),
+      onMenu: () => this.enterMenu(),
+      onMysteryReward: (reward) => {
+        if (reward.type === 'eggs') {
+          this.storage.data.wallet.goldenEggs += reward.amount;
+        } else {
+          this.storage.data.wallet.sledCharges += reward.amount;
+        }
+        this.storage.save();
+      },
+    });
+  }
+
+  _showSimpleModal(titleKey, bodyKey) {
+    this.mainMenu.hide();
+    const wrap = document.createElement('div');
+    wrap.className = 'overlay-backdrop';
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    const h2 = document.createElement('h2');
+    h2.textContent = this.i18n.t(titleKey);
+    const p = document.createElement('p');
+    p.textContent = this.i18n.t(bodyKey, { eggs: BALANCE.MISSION_SET_EGG_REWARD });
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary';
+    btn.textContent = this.i18n.t('common.close');
+    btn.addEventListener('click', () => {
+      wrap.remove();
+      this.mainMenu.show(this.storage.data);
+    });
+    card.append(h2, p, btn);
+    wrap.appendChild(card);
+    this.uiRoot.appendChild(wrap);
+  }
+
+  _showLeaderboardModal() {
+    this.mainMenu.hide();
+    const wrap = document.createElement('div');
+    wrap.className = 'overlay-backdrop';
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    const h2 = document.createElement('h2');
+    h2.textContent = `🏆 ${this.i18n.t('leaderboard.title')}`;
+    card.appendChild(h2);
+
+    const list = this.storage.data.highscores;
+    if (!list.length) {
+      const empty = document.createElement('p');
+      empty.textContent = this.i18n.t('leaderboard.empty');
+      card.appendChild(empty);
+    } else {
+      list.forEach((entry, idx) => {
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        const left = document.createElement('span');
+        left.textContent = `#${idx + 1} · ${entry.skin}`;
+        const right = document.createElement('strong');
+        right.textContent = `${this.i18n.formatNumber(entry.score)} (${entry.distance}m)`;
+        row.append(left, right);
+        card.appendChild(row);
+      });
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary';
+    btn.textContent = this.i18n.t('common.close');
+    btn.addEventListener('click', () => {
+      wrap.remove();
+      this.mainMenu.show(this.storage.data);
+    });
+    card.appendChild(btn);
+    wrap.appendChild(card);
+    this.uiRoot.appendChild(wrap);
+  }
+
+  _applySettings(s) {
+    if (s.language) {
+      this.i18n.setLanguage(s.language);
+    }
+    this.cameraRig.reduceMotion = Boolean(s.reduceMotion);
+    const pr = s.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(pr);
+    this.renderer.shadowMap.enabled = s.quality === 'high';
+    this.world.environment.setQuality(s.quality);
+    if (this._fpsEl) {
+      this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
+    }
+  }
+
   _bindEvents() {
     this.bus.on('input:action', ({ action, time }) => {
+      if (action === 'pause') {
+        if (this.state.is(GameState.RUNNING)) this.pauseGame();
+        else if (this.state.is(GameState.PAUSED)) this.resumeWithCountdown();
+        return;
+      }
       if (this.state.is(GameState.RUNNING)) {
         if (action === 'left' || action === 'right' || action === 'jump' || action === 'roll') {
           this.player.handleAction(action, time);
@@ -246,7 +463,6 @@ export class Game {
     this.bus.on('powerup:end', ({ id }) => {
       if (id === 'wings') {
         this.player.isFlying = false;
-        // Keep landing zone clear so player never lands directly onto a crash obstacle
         this._clearSafeZone(this.player.z, BALANCE.POWERUP_LANDING_CLEAR);
       } else if (id === 'boots') {
         this.player.hasBoots = false;
@@ -268,10 +484,101 @@ export class Game {
     });
   }
 
+  enterMenu() {
+    this.hud.setVisible(false);
+    this.pauseMenu.hide();
+    this.pauseMenu.hideCountdown();
+    this.gameOverUI.hide();
+    this.chickSelect.hide();
+    this.shop.hide();
+    this.settingsUI.hide();
+
+    this.player.reset();
+    this.chase.reset();
+    this.powerups.reset();
+    this.obstacles.reset();
+    this.ramps.reset();
+    this.herds.reset();
+    this.feathers.reset();
+    this.powerupPickups.reset();
+    this.goldenEggPickups.reset();
+    this.mysteryEggPickups.reset();
+    this.world.reset();
+    this.world.environment.autoCycle = false;
+    this.world.environment.setTourImmediate(DEFAULT_MENU_TOUR_INDEX); // Sunset Harvest
+    this.chick.setSkin(this.storage.data.skins.selected);
+    this.chick.reset();
+    this.haySled.reset();
+    this.giantHen.reset();
+
+    if (!this.state.is(GameState.MENU)) {
+      this.state.transition(GameState.MENU);
+    }
+    this.mainMenu.show(this.storage.data);
+  }
+
+  startRun() {
+    this.mainMenu.hide();
+    this.chickSelect.hide();
+    this.shop.hide();
+    this.settingsUI.hide();
+    this.pauseMenu.hide();
+    this.pauseMenu.hideCountdown();
+    this.gameOverUI.hide();
+
+    this.player.reset();
+    this.chase.reset();
+    this.combo.reset();
+    this.score.reset(this.storage.data.rank);
+    this.powerups.reset();
+    this.chick.setSkin(this.storage.data.skins.selected);
+    this.chick.reset();
+    this.haySled.reset();
+    this.giantHen.reset();
+    this.obstacles.reset();
+    this.ramps.reset();
+    this.herds.reset();
+    this.feathers.reset();
+    this.powerupPickups.reset();
+    this.goldenEggPickups.reset();
+    this.mysteryEggPickups.reset();
+    this.world.reset();
+    this.world.environment.setTourImmediate(0); // Start run at Sunrise Farm
+    this.world.environment.autoCycle = true;
+
+    this.cameraRig.snapTo(0);
+    this.runGoldenEggs = 0;
+    this.runMysteryEggs = 0;
+    this.revivesUsed = 0;
+    this._lastCollisionLabel = 'none';
+    this.spawner.reset();
+    this.feathers.spawnLine(1, -6, 6, 0.9, 2.0, false);
+
+    this.hud.setVisible(true);
+    if (!this.state.is(GameState.RUNNING)) {
+      this.state.transition(GameState.RUNNING);
+    }
+  }
+
+  pauseGame() {
+    if (!this.state.is(GameState.RUNNING)) return;
+    this.state.transition(GameState.PAUSED);
+    this.pauseMenu.show();
+  }
+
+  resumeWithCountdown() {
+    if (!this.state.is(GameState.PAUSED)) return;
+    this.pauseMenu.hide();
+    this._countdownTimer = 2.4;
+    this.state.transition(GameState.COUNTDOWN);
+    this.pauseMenu.showCountdown(3);
+  }
+
   activateSled() {
     if (!this.state.is(GameState.RUNNING)) return;
-    if (this.sledCharges <= 0 || this.powerups.isActive('sled')) return;
-    this.sledCharges -= 1;
+    if (this.storage.data.wallet.sledCharges <= 0 || this.powerups.isActive('sled')) return;
+    this.storage.data.wallet.sledCharges -= 1;
+    this.storage.save();
     this.powerups.activate('sled');
   }
 
@@ -290,36 +597,6 @@ export class Game {
     this.obstacles.clearInRange(zMin, zMax);
     this.ramps.clearInRange(zMin, zMax);
     this.herds.clearInRange(zMin, zMax);
-  }
-
-  startRun() {
-    this._clearOverlay();
-    this.player.reset();
-    this.chase.reset();
-    this.combo.reset();
-    this.score.reset(1);
-    this.powerups.reset();
-    this.chick.reset();
-    this.haySled.reset();
-    this.giantHen.reset();
-    this.obstacles.reset();
-    this.ramps.reset();
-    this.herds.reset();
-    this.feathers.reset();
-    this.powerupPickups.reset();
-    this.goldenEggPickups.reset();
-    this.mysteryEggPickups.reset();
-    this.world.reset();
-    this.cameraRig.snapTo(0);
-    this.runGoldenEggs = 0;
-    this.runMysteryEggs = 0;
-    this._lastCollisionLabel = 'none';
-    this.spawner.reset();
-    this.feathers.spawnLine(1, -6, 6, 0.9, 2.0, false);
-    this.hud.setVisible(true);
-    if (!this.state.is(GameState.RUNNING)) {
-      this.state.transition(GameState.RUNNING);
-    }
   }
 
   _groundHeightAt(x, z, y) {
@@ -348,70 +625,6 @@ export class Game {
     el.textContent = '60 FPS';
     document.body.appendChild(el);
     this._fpsEl = el;
-  }
-
-  _clearOverlay() {
-    if (this._overlayEl) {
-      this._overlayEl.remove();
-      this._overlayEl = null;
-    }
-  }
-
-  _showGameOverOverlay(cause) {
-    this._clearOverlay();
-    this.hud.setVisible(false);
-    if (this.score.displayScore > this.bestScore) {
-      this.bestScore = this.score.displayScore;
-    }
-    const wrap = document.createElement('div');
-    wrap.className = 'overlay-backdrop';
-
-    const card = document.createElement('div');
-    card.className = 'modal-card';
-
-    const h2 = document.createElement('h2');
-    h2.textContent = this.i18n.t('gameover.title');
-
-    const causeP = document.createElement('p');
-    causeP.textContent = this.i18n.t(
-      cause === 'crash' ? 'gameover.cause_crash' : 'gameover.cause_stumble'
-    );
-
-    const statsP = document.createElement('p');
-    statsP.textContent = `${this.i18n.t('gameover.score')}: ${this.i18n.formatNumber(this.score.displayScore)} | ${this.i18n.t('gameover.feathers')}: ${this.score.feathersCollected} | ${this.i18n.t('gameover.best_combo')}: ×${this.combo.bestMultiplier}`;
-
-    card.append(h2, causeP, statsP);
-
-    if (this.runMysteryEggs > 0) {
-      const mBtn = document.createElement('button');
-      mBtn.className = 'btn btn-success';
-      mBtn.textContent = `🎁 ${this.i18n.t('gameover.mystery_egg')} (${this.runMysteryEggs})`;
-      mBtn.addEventListener('click', () => {
-        const reward = MysteryEggManager.rollReward();
-        if (reward.type === 'eggs') {
-          this.goldenEggs += reward.amount;
-          mBtn.textContent = this.i18n.t('gameover.mystery_reward_eggs', { amount: reward.amount });
-        } else {
-          this.sledCharges += reward.amount;
-          mBtn.textContent = this.i18n.t('gameover.mystery_reward_sled', { amount: reward.amount });
-        }
-        mBtn.disabled = true;
-      });
-      card.appendChild(mBtn);
-    }
-
-    const row = document.createElement('div');
-    row.className = 'btn-row';
-    const retryBtn = document.createElement('button');
-    retryBtn.className = 'btn btn-primary';
-    retryBtn.textContent = this.i18n.t('gameover.play_again');
-    retryBtn.addEventListener('click', () => this.startRun());
-    row.appendChild(retryBtn);
-
-    card.appendChild(row);
-    wrap.appendChild(card);
-    this.uiRoot.appendChild(wrap);
-    this._overlayEl = wrap;
   }
 
   _createDebugPanel() {
@@ -443,7 +656,13 @@ export class Game {
     const stumbleBtn = document.createElement('button');
     stumbleBtn.textContent = 'Stumble';
     stumbleBtn.addEventListener('click', () => this._applyStumble('debug'));
-    toggleRow.append(hbBtn, godBtn, stumbleBtn);
+    const eggBtn = document.createElement('button');
+    eggBtn.textContent = '+100🥚';
+    eggBtn.addEventListener('click', () => {
+      this.storage.data.wallet.goldenEggs += 100;
+      this.storage.save();
+    });
+    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn);
     panel.appendChild(toggleRow);
 
     const puRow = document.createElement('div');
@@ -505,10 +724,6 @@ export class Game {
     this._debugStatsEl = stats;
   }
 
-  _spawnWorldContent() {
-    this.spawner.update(this.player.z, this.player.distance, this.player.speed);
-  }
-
   _tryAbsorbWithSled() {
     if (!this.powerups.consumeSled()) return false;
     this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME * 2;
@@ -537,12 +752,61 @@ export class Game {
   }
 
   _triggerCaught(cause) {
+    this._caughtCause = cause;
     this.player.isCaught = true;
     this.giantHen.triggerSnap();
     this.cameraRig.shake(0.6, 0.4);
     this.bus.emit('player:caught', { cause });
-    this.state.transition(GameState.GAMEOVER, { cause });
-    this._showGameOverOverlay(cause);
+
+    // Offer 5-second Revive prompt before final Game Over
+    const cost = BALANCE.REVIVE_BASE_COST * Math.pow(2, this.revivesUsed);
+    this._reviveTimer = BALANCE.REVIVE_COUNTDOWN_SEC;
+    this.state.transition(GameState.REVIVE, { cause, cost });
+    this.gameOverUI.showRevive({
+      cost,
+      goldenEggs: this.storage.data.wallet.goldenEggs,
+      secondsLeft: this._reviveTimer,
+    });
+  }
+
+  _performRevive() {
+    if (!this.state.is(GameState.REVIVE)) return;
+    const cost = BALANCE.REVIVE_BASE_COST * Math.pow(2, this.revivesUsed);
+    if (this.storage.data.wallet.goldenEggs < cost) return;
+
+    this.storage.data.wallet.goldenEggs -= cost;
+    this.storage.save();
+    this.revivesUsed += 1;
+
+    this.gameOverUI.hide();
+    this.player.isCaught = false;
+    this.player.invulnTimer = 2.0;
+    this.chase.onRevive();
+    this._clearSafeZone(this.player.z, BALANCE.REVIVE_CLEAR_DISTANCE);
+    this.state.transition(GameState.RUNNING);
+  }
+
+  _finishGameOver() {
+    this.hud.setVisible(false);
+    const isNewRecord = this.storage.recordRun({
+      score: this.score.displayScore,
+      distance: this.score.distance,
+      feathers: this.score.feathersCollected,
+      bestCombo: this.combo.bestMultiplier,
+      skin: this.storage.data.skins.selected,
+    });
+    this.state.transition(GameState.GAMEOVER);
+    this.gameOverUI.showSummary({
+      score: this.score.displayScore,
+      bestScore: this.storage.data.stats.bestScore,
+      distance: this.score.distance,
+      feathers: this.score.feathersCollected,
+      bestCombo: this.combo.bestMultiplier,
+      eggsEarned: this.runGoldenEggs,
+      mysteryEggs: this.runMysteryEggs,
+      cause: this._caughtCause,
+      isNewRecord,
+    });
   }
 
   _checkCollisions(prevX) {
@@ -588,12 +852,35 @@ export class Game {
    */
   update(dt) {
     const isMenu = this.state.is(GameState.MENU);
-    if (this.state.is(GameState.RUNNING)) {
+
+    if (this.state.is(GameState.COUNTDOWN)) {
+      this._countdownTimer -= dt;
+      if (this._countdownTimer <= 0) {
+        this.pauseMenu.hideCountdown();
+        this.state.transition(GameState.RUNNING);
+      } else {
+        this.pauseMenu.showCountdown(Math.ceil((this._countdownTimer / 2.4) * 3));
+      }
+      return;
+    }
+
+    if (this.state.is(GameState.PAUSED)) {
+      return;
+    }
+
+    if (this.state.is(GameState.REVIVE)) {
+      this._reviveTimer -= dt;
+      this.gameOverUI.updateReviveCountdown(this._reviveTimer);
+      this.chase.update(dt, false);
+      if (this._reviveTimer <= 0) {
+        this._finishGameOver();
+      }
+    } else if (this.state.is(GameState.RUNNING)) {
       const prevX = this.player.x;
       this.powerups.update(dt);
       this.herds.update(dt, this.player.z);
       const distDelta = this.player.update(dt, this._groundHeightAt);
-      this._spawnWorldContent();
+      this.spawner.update(this.player.z, this.player.distance, this.player.speed);
       this._checkCollisions(prevX);
 
       const magnetOn = this.powerups.isActive('magnet');
@@ -617,8 +904,9 @@ export class Game {
       });
 
       this.goldenEggPickups.update(dt, this.player, magnetOn, () => {
-        this.goldenEggs += 1;
+        this.storage.data.wallet.goldenEggs += 1;
         this.runGoldenEggs += 1;
+        this.storage.save();
         this.bus.emit('egg:collected');
       });
 
@@ -639,14 +927,14 @@ export class Game {
 
       this.hud.update(dt, {
         score: this.score.displayScore,
-        bestScore: this.bestScore,
+        bestScore: this.storage.data.stats.bestScore,
         rankMult: this.score.rankMult,
         doubleYolk: doubleOn,
-        goldenEggs: this.goldenEggs,
+        goldenEggs: this.storage.data.wallet.goldenEggs,
         comboCount: this.combo.count,
         comboMult: this.combo.multiplier,
         comboTimeRatio: this.combo.timeRatio,
-        sledCharges: this.sledCharges,
+        sledCharges: this.storage.data.wallet.sledCharges,
         sledActive: this.powerups.isActive('sled'),
         approachingHerd: Boolean(this.herds.getApproachingMovingHerd(this.player.z)),
         activePowerups: this.powerups.getActiveList(),
@@ -698,7 +986,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Score: ${this.score.displayScore} | Y: ${this.player.y.toFixed(1)} | Hit: ${this._lastCollisionLabel}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | State: ${this.state.current} | Score: ${this.score.displayScore}`;
     }
   }
 
@@ -710,10 +998,17 @@ export class Game {
     this.renderer.setSize(w, h, false);
   }
 
+  _onVisibilityChange() {
+    if (document.hidden && this.state.is(GameState.RUNNING)) {
+      this.pauseGame();
+    }
+  }
+
   dispose() {
     if (this.loop) this.loop.stop();
     if (this.input) this.input.dispose();
     window.removeEventListener('resize', this._onResize);
+    document.removeEventListener('visibilitychange', this._onVisibilityChange);
     if (this.hud) this.hud.dispose();
     if (this.mysteryEggPickups) this.mysteryEggPickups.dispose();
     if (this.goldenEggPickups) this.goldenEggPickups.dispose();
