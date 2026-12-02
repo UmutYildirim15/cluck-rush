@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { I18n } from '../src/core/I18n.js';
+import { DEFAULT_CATALOGS, I18n, SUPPORTED_LANGUAGES } from '../src/core/I18n.js';
 import en from '../src/data/i18n/en.js';
 
 describe('I18n', () => {
@@ -18,9 +18,27 @@ describe('I18n', () => {
   });
 
   it('detects supported browser locales and falls back to en', () => {
-    const i18n = new I18n({ tr: { 'menu.play': 'OYNA' }, 'pt-BR': { 'menu.play': 'JOGAR' } });
+    const i18n = new I18n();
     expect(i18n.detectLanguage('tr-TR')).toBe('tr');
     expect(i18n.detectLanguage('pt-PT')).toBe('pt-BR');
+    expect(i18n.detectLanguage('de-DE')).toBe('de');
+    expect(i18n.detectLanguage('ru-RU')).toBe('ru');
     expect(i18n.detectLanguage('xx-YY')).toBe('en');
+  });
+
+  it('ensures all 8 launch languages contain no unknown keys outside en.js and are complete', () => {
+    const enKeys = new Set(Object.keys(en));
+    expect(SUPPORTED_LANGUAGES.length).toBe(8);
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const dict = DEFAULT_CATALOGS[lang.code];
+      expect(dict, `Missing catalog for ${lang.code}`).toBeDefined();
+
+      const unknownKeys = Object.keys(dict).filter((k) => !enKeys.has(k));
+      expect(unknownKeys, `Unknown keys in ${lang.code}: ${unknownKeys.join(', ')}`).toEqual([]);
+
+      const missingKeys = Array.from(enKeys).filter((k) => !(k in dict));
+      expect(missingKeys, `Missing keys in ${lang.code}: ${missingKeys.join(', ')}`).toEqual([]);
+    }
   });
 });

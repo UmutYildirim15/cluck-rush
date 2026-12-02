@@ -5,7 +5,8 @@ import { GameState, StateMachine } from './StateMachine.js';
 import { Loop } from './Loop.js';
 import { Input } from './Input.js';
 import { Storage } from './Storage.js';
-import { i18n } from './I18n.js';
+import { AudioEngine } from './Audio.js';
+import { i18n, SUPPORTED_LANGUAGES } from './I18n.js';
 import { World } from '../world/World.js';
 import { Spawner } from '../world/Spawner.js';
 import { Chick } from '../entities/Chick.js';
@@ -38,6 +39,7 @@ import { PauseMenu } from '../ui/PauseMenu.js';
 import { GameOver } from '../ui/GameOver.js';
 import { MissionsUI } from '../ui/Missions.js';
 import { DailyRewardUI } from '../ui/DailyReward.js';
+import { TutorialUI } from '../ui/Tutorial.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
 import { DEFAULT_MENU_TOUR_INDEX, TOURS } from '../data/tours.js';
 import { getSkinById, SKINS } from '../data/skins.js';
@@ -96,10 +98,12 @@ export class Game {
     this.missions = null;
     this.cameraRig = null;
     this.input = null;
+    this.audio = new AudioEngine();
     this.loop = null;
 
     // UI screens
     this.hud = null;
+    this.tutorialUI = null;
     this.mainMenu = null;
     this.chickSelect = null;
     this.shop = null;
@@ -217,6 +221,7 @@ export class Game {
 
     this.input = new Input(this.bus, this.canvas);
     this.input.init();
+    this.audio.init();
 
     this._bindEvents();
     this._createVignette();
@@ -249,6 +254,9 @@ export class Game {
       onSled: () => this.activateSled(),
     });
     this.hud.init();
+
+    this.tutorialUI = new TutorialUI(this.uiRoot, this.i18n);
+    this.tutorialUI.init();
 
     this.mainMenu = new MainMenu(this.uiRoot, this.i18n, {
       onPlay: () => this.startRun(),
@@ -466,6 +474,7 @@ export class Game {
     this.renderer.shadowMap.enabled = s.quality === 'high';
     this.world.environment.setQuality(s.quality);
     this.world.scenery.setQuality(s.quality);
+    this.audio.setVolumes(s);
     if (this._fpsEl) {
       this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
     }
@@ -487,10 +496,16 @@ export class Game {
       }
     });
 
-    this.bus.on('player:edge_bump', () => this.cameraRig.shake(0.12, 0.14));
+    this.bus.on('player:edge_bump', () => {
+      this.cameraRig.shake(0.12, 0.14);
+      this.audio.playLane();
+    });
+
+    this.bus.on('player:lane_change', () => this.audio.playLane());
 
     this.bus.on('hen:stomp', ({ dangerRatio }) => {
       this.cameraRig.shake(0.04 + dangerRatio * 0.09, 0.12);
+      this.audio.playHenStomp(dangerRatio);
       this.particles.burst(
         this.giantHen.group.position.x,
         1.2,
@@ -501,11 +516,16 @@ export class Game {
       );
     });
 
-    this.bus.on('feather:collected', ({ colored, x, y, z }) => {
+    this.bus.on('feather:collected', ({ colored, comboCount, x, y, z }) => {
+      this.audio.playFeather(comboCount, colored);
       this.particles.burst(x, y, z, colored ? 0xff6b9d : 0xfff7d6, colored ? 12 : 6, 4.2);
     });
 
+    this.bus.on('egg:collected', () => this.audio.playEgg());
+    this.bus.on('mystery:collected', () => this.audio.playEgg());
+
     this.bus.on('powerup:sled_break', () => {
+      this.audio.playStumble();
       this.particles.burst(this.player.x, this.player.y + 0.5, this.player.z, 0xf59e0b, 18, 6.0);
     });
 
@@ -523,23 +543,30 @@ export class Game {
     });
 
     this.bus.on('player:jump', ({ boots }) => {
+      this.audio.playJump(boots);
       this.missions.addProgress('jump_count', 1);
       if (boots) {
         this.particles.burst(this.player.x, this.player.y + 0.1, this.player.z, 0x22c55e, 10, 4.5);
       }
     });
-    this.bus.on('player:roll', () => this.missions.addProgress('roll_count', 1));
+    this.bus.on('player:roll', () => {
+      this.audio.playRoll();
+      this.missions.addProgress('roll_count', 1);
+    });
 
     this.bus.on('rank:up', ({ rank, eggsReward }) => {
+      this.audio.playRankUp();
       this.score.rankMult = rank;
       this.hud.showToast(`⭐ RANK ${rank}! +${eggsReward} 🥚`, true);
     });
 
     this.bus.on('daily:word_complete', ({ word, eggsReward }) => {
+      this.audio.playRankUp();
       this.hud.showToast(`🔤 ${word}! +${eggsReward} 🥚`, true);
     });
 
     this.bus.on('powerup:start', ({ id }) => {
+      this.audio.playPowerupStart();
       this.hud.showToast(this.i18n.t(`powerup.${id}`), true);
       if (id === 'wings') {
         this.missions.addProgress('use_wings', 1);
@@ -581,6 +608,7 @@ export class Game {
 
   enterMenu() {
     this.hud.setVisible(false);
+    this.tutorialUI.hide();
     this.pauseMenu.hide();
     this.pauseMenu.hideCountdown();
     this.gameOverUI.hide();
@@ -820,6 +848,25 @@ export class Game {
     patRow.append(patSel, patBtn);
     panel.appendChild(patRow);
 
+    const langRow = document.createElement('div');
+    langRow.className = 'debug-row';
+    const langSel = document.createElement('select');
+    for (const l of SUPPORTED_LANGUAGES) {
+      const opt = document.createElement('option');
+      opt.value = l.code;
+      opt.textContent = l.code;
+      if (l.code === this.i18n.language) opt.selected = true;
+      langSel.appendChild(opt);
+    }
+    langSel.addEventListener('change', () => {
+      this.storage.data.settings.language = langSel.value;
+      this.i18n.setLanguage(langSel.value);
+      this.storage.save();
+      if (this.state.is(GameState.MENU)) this.mainMenu.show(this.storage.data);
+    });
+    langRow.appendChild(langSel);
+    panel.appendChild(langRow);
+
     this.debugRoot.appendChild(panel);
     this._debugPanelEl = panel;
     this._debugStatsEl = stats;
@@ -842,6 +889,7 @@ export class Game {
     this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
     this.player.stumbleAnimTimer = 0.45;
     this.combo.breakCombo();
+    this.audio.playStumble();
     this.giantHen.triggerSnap();
     this.cameraRig.shake(0.35, 0.25);
 
@@ -855,6 +903,8 @@ export class Game {
   _triggerCaught(cause) {
     this._caughtCause = cause;
     this.player.isCaught = true;
+    this.audio.playCaught();
+    this.tutorialUI.hide();
     this.giantHen.triggerSnap();
     this.cameraRig.shake(0.6, 0.4);
     this.bus.emit('player:caught', { cause });
@@ -1037,6 +1087,7 @@ export class Game {
       this.missions.addProgress('run_distance', distDelta);
       if (this.player.isOnHerd) this.missions.addProgress('herd_distance', distDelta);
       this.missions.setMaxProgress('score_single', this.score.displayScore);
+      this.tutorialUI.update(this.player.distance, this.storage.data.settings.controlHints);
       this.chase.update(dt, this.player.isFlying);
 
       this.hud.update(dt, {
@@ -1056,6 +1107,16 @@ export class Game {
     } else if (this.state.is(GameState.GAMEOVER)) {
       this.chase.update(dt, false);
     }
+
+    this.audio.setMode(
+      this.state.is(GameState.RUNNING)
+        ? 'run'
+        : this.state.is(GameState.PAUSED)
+          ? 'paused'
+          : 'menu',
+      (this.player.speed - BALANCE.SPEED_START) / (BALANCE.SPEED_MAX - BALANCE.SPEED_START)
+    );
+    this.audio.update(dt);
 
     this.world.update(dt, this.player.z);
     this.chick.update(dt, this.player.getVisualState(isMenu, this.powerups.isWingsBlinking));
@@ -1133,6 +1194,8 @@ export class Game {
   dispose() {
     if (this.loop) this.loop.stop();
     if (this.input) this.input.dispose();
+    if (this.audio) this.audio.dispose();
+    if (this.tutorialUI) this.tutorialUI.dispose();
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
     if (this.hud) this.hud.dispose();

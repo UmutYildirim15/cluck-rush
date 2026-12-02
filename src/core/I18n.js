@@ -1,7 +1,14 @@
 import en from '../data/i18n/en.js';
+import tr from '../data/i18n/tr.js';
+import es from '../data/i18n/es.js';
+import fr from '../data/i18n/fr.js';
+import de from '../data/i18n/de.js';
+import ptBR from '../data/i18n/pt-BR.js';
+import it from '../data/i18n/it.js';
+import ru from '../data/i18n/ru.js';
 
 /**
- * Supported launch languages. Additional language modules are registered in M12.
+ * All 8 launch languages (AGENT.md Section 12.3).
  */
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English' },
@@ -14,11 +21,22 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'ru', name: 'Русский' },
 ];
 
+export const DEFAULT_CATALOGS = {
+  en,
+  tr,
+  es,
+  fr,
+  de,
+  'pt-BR': ptBR,
+  it,
+  ru,
+};
+
 export class I18n {
   /**
    * @param {Record<string, Record<string, string>>} [catalogs]
    */
-  constructor(catalogs = {}) {
+  constructor(catalogs = DEFAULT_CATALOGS) {
     /** @type {Record<string, Record<string, string>>} */
     this._catalogs = { en, ...catalogs };
     this._lang = 'en';
