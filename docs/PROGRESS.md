@@ -4,8 +4,8 @@
 |---|---|---|
 | M0: Project Skeleton & i18n Core | Done | Vite, Three.js, Vitest, ESLint/Prettier, Loop, StateMachine, EventBus, Pool, I18n (`en`), debug overlay verified in browser (0 console errors) |
 | M1: World, Road, Sky & Floating Origin | Done | Gradient sky dome, sun/halo, instanced clouds, bird flock, 4 tour palettes, 40-unit road/fence chunks, floating origin verified in browser (120 FPS, ~88 calls, 0 errors) |
-| M2: Chick, Controls & CameraRig | In Progress | Building procedural Chick (5 skins + animations), Input (keyboard + touch), PlayerController, and CameraRig |
-| M3: Hay Obstacles & Collisions | Pending | — |
+| M2: Chick, Controls & CameraRig | Done | Procedural Chick (5 skins + animations), keyboard/touch Input, PlayerController, CameraRig verified in browser (120 FPS, 0 errors) |
+| M3: Hay Obstacles & Collisions | In Progress | Building pooled Hay Bale, Overhead Beam, Tall Hay Stack, pure AABB Collision system + Vitest unit tests, and debug hitbox view |
 | M4: Animal Herds, Ramps & Back Running | Pending | — |
 | M5: Giant Hen, Chase & Caught Flow | Pending | — |
 | M6: Feathers, Combo, Score & HUD | Pending | — |

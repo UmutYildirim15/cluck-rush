@@ -3,9 +3,14 @@ import { BALANCE } from '../data/balance.js';
 import { EventBus } from './EventBus.js';
 import { GameState, StateMachine } from './StateMachine.js';
 import { Loop } from './Loop.js';
+import { Input } from './Input.js';
 import { i18n } from './I18n.js';
 import { World } from '../world/World.js';
+import { Chick } from '../entities/Chick.js';
+import { PlayerController } from '../systems/PlayerController.js';
+import { CameraRig } from '../systems/CameraRig.js';
 import { TOURS } from '../data/tours.js';
+import { SKINS } from '../data/skins.js';
 
 /**
  * Main game orchestrator.
@@ -34,11 +39,11 @@ export class Game {
     this.scene = null;
     this.camera = null;
     this.world = null;
+    this.chick = null;
+    this.player = null;
+    this.cameraRig = null;
+    this.input = null;
     this.loop = null;
-
-    // Temporary M1 forward scroll position (replaced by PlayerController in M2)
-    this._previewZ = 0;
-    this._previewSpeed = BALANCE.SPEED_START;
 
     this._fpsEl = null;
     this._debugPanelEl = null;
@@ -65,13 +70,36 @@ export class Game {
       0.1,
       300
     );
-    this.camera.position.set(0, BALANCE.CAMERA_BASE_Y, BALANCE.CAMERA_BASE_Z);
-    this.camera.lookAt(0, BALANCE.CAMERA_LOOK_Y, BALANCE.CAMERA_LOOK_Z);
+    this.cameraRig = new CameraRig(this.camera);
 
     this.world = new World(this.scene, this.bus);
     this.world.init();
-    // Show Noon Fields during M1 endless road preview
-    this.world.environment.setTourImmediate(1);
+    this.world.environment.setTourImmediate(1); // Noon Fields for clear visibility
+
+    this.player = new PlayerController(this.bus);
+    this.chick = new Chick('pip');
+    this.chick.init();
+    this.scene.add(this.chick.group);
+
+    this.input = new Input(this.bus, this.canvas);
+    this.input.init();
+
+    this.bus.on('input:action', ({ action, time }) => {
+      if (this.state.is(GameState.RUNNING)) {
+        if (action === 'left' || action === 'right' || action === 'jump' || action === 'roll') {
+          this.player.handleAction(action, time);
+        }
+      }
+    });
+
+    this.bus.on('player:edge_bump', () => {
+      this.cameraRig.shake(0.12, 0.14);
+    });
+
+    this.bus.on('world:shift', (deltaZ) => {
+      this.player.shiftZ(deltaZ);
+      this.cameraRig.shiftZ(deltaZ);
+    });
 
     this._createFpsBadge();
     if (this.debugEnabled) {
@@ -80,11 +108,15 @@ export class Game {
 
     window.addEventListener('resize', this._onResize);
 
+    this.cameraRig.snapTo(0);
+    this.state.transition(GameState.MENU);
+    // Start directly into RUNNING for M2 testing (Main Menu arrives in M9)
+    this.state.transition(GameState.RUNNING);
+
     this.loop = new Loop(
       (dt) => this.update(dt),
       (alpha, frameDt) => this.render(alpha, frameDt)
     );
-    this.state.transition(GameState.MENU);
     this.loop.start();
 
     if (typeof window !== 'undefined') {
@@ -110,7 +142,6 @@ export class Game {
     panel.appendChild(title);
     panel.appendChild(stats);
 
-    // Tour switcher
     const tourRow = document.createElement('div');
     tourRow.className = 'debug-row';
     const tourLabel = document.createElement('span');
@@ -119,12 +150,23 @@ export class Game {
     TOURS.forEach((tour, idx) => {
       const btn = document.createElement('button');
       btn.textContent = tour.id;
-      btn.addEventListener('click', () => {
-        this.world.environment.transitionToTour(idx);
-      });
+      btn.addEventListener('click', () => this.world.environment.transitionToTour(idx));
       tourRow.appendChild(btn);
     });
     panel.appendChild(tourRow);
+
+    const skinRow = document.createElement('div');
+    skinRow.className = 'debug-row';
+    const skinLabel = document.createElement('span');
+    skinLabel.textContent = 'Skin:';
+    skinRow.appendChild(skinLabel);
+    SKINS.forEach((skin) => {
+      const btn = document.createElement('button');
+      btn.textContent = skin.name;
+      btn.addEventListener('click', () => this.chick.setSkin(skin.id));
+      skinRow.appendChild(btn);
+    });
+    panel.appendChild(skinRow);
 
     this.debugRoot.appendChild(panel);
     this._debugPanelEl = panel;
@@ -136,13 +178,24 @@ export class Game {
    * @param {number} dt
    */
   update(dt) {
-    this._previewZ -= this._previewSpeed * dt;
-    const shift = this.world.update(dt, this._previewZ);
-    if (shift !== 0) {
-      this._previewZ += shift;
+    const isMenu = this.state.is(GameState.MENU);
+    if (this.state.is(GameState.RUNNING)) {
+      this.player.update(dt);
     }
-    this.camera.position.set(0, BALANCE.CAMERA_BASE_Y, this._previewZ + BALANCE.CAMERA_BASE_Z);
-    this.camera.lookAt(0, BALANCE.CAMERA_LOOK_Y, this._previewZ + BALANCE.CAMERA_LOOK_Z);
+
+    this.world.update(dt, this.player.z);
+    this.chick.update(dt, this.player.getVisualState(isMenu));
+    this.cameraRig.update(dt, {
+      mode: isMenu ? 'menu' : 'run',
+      x: this.player.x,
+      y: this.player.y,
+      z: this.player.z,
+      groundY: this.player.groundY,
+      speed: this.player.speed,
+      tiltZ: this.player.tiltZ,
+      isFlying: this.player.isFlying,
+      isCaught: this.player.isCaught,
+    });
   }
 
   /**
@@ -157,7 +210,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | Shifts: ${this.world.originShiftCount}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Tris: ${info.triangles} | Lane: ${this.player.lane} | Y: ${this.player.y.toFixed(1)}`;
     }
   }
 
@@ -171,7 +224,9 @@ export class Game {
 
   dispose() {
     if (this.loop) this.loop.stop();
+    if (this.input) this.input.dispose();
     window.removeEventListener('resize', this._onResize);
+    if (this.chick) this.chick.dispose();
     if (this.world) this.world.dispose();
     if (this._fpsEl) this._fpsEl.remove();
     if (this._debugPanelEl) this._debugPanelEl.remove();
