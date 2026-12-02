@@ -7,10 +7,12 @@ import { Input } from './Input.js';
 import { i18n } from './I18n.js';
 import { World } from '../world/World.js';
 import { Chick } from '../entities/Chick.js';
+import { GiantHen } from '../entities/GiantHen.js';
 import { HayObstacles } from '../entities/HayObstacles.js';
 import { HayRampManager } from '../entities/HayRamp.js';
 import { HerdManager } from '../entities/Herd.js';
 import { PlayerController } from '../systems/PlayerController.js';
+import { ChaseSystem } from '../systems/ChaseSystem.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { TOURS } from '../data/tours.js';
@@ -45,10 +47,12 @@ export class Game {
     this.camera = null;
     this.world = null;
     this.chick = null;
+    this.giantHen = null;
     this.obstacles = null;
     this.ramps = null;
     this.herds = null;
     this.player = null;
+    this.chase = null;
     this.cameraRig = null;
     this.input = null;
     this.loop = null;
@@ -58,6 +62,8 @@ export class Game {
     this._lastCollisionLabel = 'none';
 
     this._fpsEl = null;
+    this._vignetteEl = null;
+    this._overlayEl = null;
     this._debugPanelEl = null;
     this._debugStatsEl = null;
 
@@ -90,9 +96,15 @@ export class Game {
     this.world.environment.setTourImmediate(1);
 
     this.player = new PlayerController(this.bus);
+    this.chase = new ChaseSystem();
+
     this.chick = new Chick('pip');
     this.chick.init();
     this.scene.add(this.chick.group);
+
+    this.giantHen = new GiantHen(this.bus);
+    this.giantHen.init();
+    this.scene.add(this.giantHen.group);
 
     this.obstacles = new HayObstacles(this.scene);
     this.obstacles.init();
@@ -118,6 +130,11 @@ export class Game {
       this.cameraRig.shake(0.12, 0.14);
     });
 
+    this.bus.on('hen:stomp', ({ dangerRatio }) => {
+      const strength = 0.04 + dangerRatio * 0.09;
+      this.cameraRig.shake(strength, 0.12);
+    });
+
     this.bus.on('world:shift', (deltaZ) => {
       this.player.shiftZ(deltaZ);
       this.cameraRig.shiftZ(deltaZ);
@@ -127,6 +144,7 @@ export class Game {
       this._nextTestSpawnZ += deltaZ;
     });
 
+    this._createVignette();
     this._createFpsBadge();
     if (this.debugEnabled) {
       this._createDebugPanel();
@@ -136,7 +154,7 @@ export class Game {
 
     this.cameraRig.snapTo(0);
     this.state.transition(GameState.MENU);
-    this.state.transition(GameState.RUNNING);
+    this.startRun();
 
     this.loop = new Loop(
       (dt) => this.update(dt),
@@ -146,6 +164,25 @@ export class Game {
 
     if (typeof window !== 'undefined') {
       window.__game = this;
+    }
+  }
+
+  startRun() {
+    this._clearOverlay();
+    this.player.reset();
+    this.chase.reset();
+    this.chick.reset();
+    this.giantHen.reset();
+    this.obstacles.reset();
+    this.ramps.reset();
+    this.herds.reset();
+    this.world.reset();
+    this.cameraRig.snapTo(0);
+    this._nextTestSpawnZ = -26;
+    this._testSpawnIdx = 0;
+    this._lastCollisionLabel = 'none';
+    if (!this.state.is(GameState.RUNNING)) {
+      this.state.transition(GameState.RUNNING);
     }
   }
 
@@ -164,6 +201,13 @@ export class Game {
     return { height, onHerd };
   }
 
+  _createVignette() {
+    const el = document.createElement('div');
+    el.className = 'danger-vignette';
+    document.body.appendChild(el);
+    this._vignetteEl = el;
+  }
+
   _createFpsBadge() {
     const el = document.createElement('div');
     el.className = 'fps-badge';
@@ -172,13 +216,53 @@ export class Game {
     this._fpsEl = el;
   }
 
+  _clearOverlay() {
+    if (this._overlayEl) {
+      this._overlayEl.remove();
+      this._overlayEl = null;
+    }
+  }
+
+  _showGameOverOverlay(cause) {
+    this._clearOverlay();
+    const wrap = document.createElement('div');
+    wrap.className = 'overlay-backdrop';
+
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+
+    const h2 = document.createElement('h2');
+    h2.textContent = this.i18n.t('revive.title');
+
+    const causeP = document.createElement('p');
+    causeP.textContent = this.i18n.t(
+      cause === 'crash' ? 'gameover.cause_crash' : 'gameover.cause_stumble'
+    );
+
+    const distP = document.createElement('p');
+    distP.textContent = `${this.i18n.t('gameover.distance')}: ${Math.floor(this.player.distance)} m`;
+
+    const row = document.createElement('div');
+    row.className = 'btn-row';
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'btn btn-primary';
+    retryBtn.textContent = this.i18n.t('gameover.play_again');
+    retryBtn.addEventListener('click', () => this.startRun());
+    row.appendChild(retryBtn);
+
+    card.append(h2, causeP, distP, row);
+    wrap.appendChild(card);
+    this.uiRoot.appendChild(wrap);
+    this._overlayEl = wrap;
+  }
+
   _createDebugPanel() {
     const panel = document.createElement('div');
     panel.className = 'debug-panel';
     const title = document.createElement('strong');
     title.textContent = 'DEBUG (?debug=1)';
     const stats = document.createElement('div');
-    stats.textContent = 'FPS: 60 | Calls: 0 | Tris: 0';
+    stats.textContent = 'FPS: 60';
     panel.appendChild(title);
     panel.appendChild(stats);
 
@@ -198,7 +282,10 @@ export class Game {
       this.godMode = !this.godMode;
       godBtn.textContent = `God: ${this.godMode ? 'ON' : 'OFF'}`;
     });
-    toggleRow.append(hbBtn, godBtn);
+    const stumbleBtn = document.createElement('button');
+    stumbleBtn.textContent = 'Stumble';
+    stumbleBtn.addEventListener('click', () => this._applyStumble('debug'));
+    toggleRow.append(hbBtn, godBtn, stumbleBtn);
     panel.appendChild(toggleRow);
 
     const tourRow = document.createElement('div');
@@ -236,7 +323,6 @@ export class Game {
     const speciesList = ['cow', 'sheep', 'horse', 'donkey'];
     while (this._nextTestSpawnZ > this.player.z - 150) {
       const sp = speciesList[this._testSpawnIdx % speciesList.length];
-      // First herd in center lane with a hay ramp right in front of it!
       const lane = this._testSpawnIdx === 0 ? 1 : this._testSpawnIdx % 3;
       const isMoving = this._testSpawnIdx > 0 && this._testSpawnIdx % 3 === 2;
       const count = 3;
@@ -247,7 +333,6 @@ export class Game {
       }
       this.herds.spawn(sp, lane, frontZ, count, isMoving);
 
-      // Put a hay bale or beam in an adjacent lane
       const otherLane = (lane + 1) % 3;
       this.obstacles.spawn(this._testSpawnIdx % 2 === 0 ? 'bale' : 'beam', otherLane, frontZ - 4);
 
@@ -257,6 +342,30 @@ export class Game {
     this.obstacles.clearBehind(this.player.z + 18);
     this.ramps.clearBehind(this.player.z + 18);
     this.herds.clearBehind(this.player.z + 24);
+  }
+
+  _applyStumble(reason) {
+    if (!this.state.is(GameState.RUNNING)) return;
+    this._lastCollisionLabel = `stumble (${reason})`;
+    this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
+    this.player.stumbleAnimTimer = 0.45;
+    this.giantHen.triggerSnap();
+    this.cameraRig.shake(0.35, 0.25);
+
+    const caught = this.chase.onStumble();
+    this.bus.emit('player:stumble', { reason, caught });
+    if (caught) {
+      this._triggerCaught('stumble');
+    }
+  }
+
+  _triggerCaught(cause) {
+    this.player.isCaught = true;
+    this.giantHen.triggerSnap();
+    this.cameraRig.shake(0.6, 0.4);
+    this.bus.emit('player:caught', { cause });
+    this.state.transition(GameState.GAMEOVER, { cause });
+    this._showGameOverOverlay(cause);
   }
 
   _checkCollisions(prevX) {
@@ -272,28 +381,18 @@ export class Game {
 
         const outcome = classifyCollision(pBox, prevX, obs);
         if (outcome === 'side_scrape') {
-          this._lastCollisionLabel = `side_scrape (${obs.species || obs.type})`;
           this.player.bounceBackLane();
-          this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
-          this.player.stumbleAnimTimer = 0.45;
-          this.cameraRig.shake(0.32, 0.25);
-          this.bus.emit('player:stumble', { reason: 'side_scrape', obs });
+          this._applyStumble('side_scrape');
           return;
         }
         if (outcome === 'stumble') {
-          this._lastCollisionLabel = `stumble (${obs.type})`;
-          this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
-          this.player.stumbleAnimTimer = 0.45;
-          this.cameraRig.shake(0.32, 0.25);
-          this.bus.emit('player:stumble', { reason: obs.type, obs });
+          this._applyStumble(obs.type);
           return;
         }
         if (outcome === 'crash') {
           this._lastCollisionLabel = `crash (${obs.species || obs.type})`;
-          this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME * 2;
-          this.player.stumbleAnimTimer = 0.55;
-          this.cameraRig.shake(0.55, 0.35);
-          this.bus.emit('player:crash', { obs });
+          this.chase.onCrash();
+          this._triggerCaught('crash');
           return;
         }
 
@@ -317,10 +416,28 @@ export class Game {
       this.player.update(dt, this._groundHeightAt);
       this._spawnTestHerdsAndObstacles();
       this._checkCollisions(prevX);
+      this.chase.update(dt, this.player.isFlying);
+    } else if (this.state.is(GameState.GAMEOVER)) {
+      this.chase.update(dt, false);
     }
 
     this.world.update(dt, this.player.z);
     this.chick.update(dt, this.player.getVisualState(isMenu));
+    this.giantHen.update(dt, {
+      x: this.player.x,
+      z: this.player.z,
+      gap: this.chase.gap,
+      caught: this.chase.caught,
+      dangerRatio: this.chase.dangerRatio,
+      isMenu,
+    });
+
+    if (this._vignetteEl) {
+      this._vignetteEl.style.opacity = isMenu
+        ? '0'
+        : String((this.chase.dangerRatio * 0.85).toFixed(2));
+    }
+
     this.cameraRig.update(dt, {
       mode: isMenu ? 'menu' : 'run',
       x: this.player.x,
@@ -346,7 +463,7 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Y: ${this.player.y.toFixed(1)} | OnHerd: ${this.player.isOnHerd ? 'YES' : 'NO'} | Hit: ${this._lastCollisionLabel}`;
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Gap: ${this.chase.gap.toFixed(1)} | Recov: ${this.chase.stumbleTimer.toFixed(0)}s | Hit: ${this._lastCollisionLabel}`;
     }
   }
 
@@ -365,8 +482,10 @@ export class Game {
     if (this.herds) this.herds.dispose();
     if (this.ramps) this.ramps.dispose();
     if (this.obstacles) this.obstacles.dispose();
+    if (this.giantHen) this.giantHen.dispose();
     if (this.chick) this.chick.dispose();
     if (this.world) this.world.dispose();
+    if (this._vignetteEl) this._vignetteEl.remove();
     if (this._fpsEl) this._fpsEl.remove();
     if (this._debugPanelEl) this._debugPanelEl.remove();
     if (this.renderer) this.renderer.dispose();

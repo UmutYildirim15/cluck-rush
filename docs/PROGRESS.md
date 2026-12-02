@@ -7,8 +7,8 @@
 | M2: Chick, Controls & CameraRig | Done | Procedural Chick (5 skins + animations), keyboard/touch Input, PlayerController, CameraRig verified in browser (120 FPS, 0 errors) |
 | M3: Hay Obstacles & Collisions | Done | Pooled Hay Bale, Overhead Beam, Tall Hay Stack, pure AABB Collision + 6 unit tests, debug hitboxes verified in browser (120 FPS, 0 errors) |
 | M4: Animal Herds, Ramps & Back Running | Done | Cow, sheep, horse, donkey herds, hay ramps, groundHeightAt back running (Y=2.6 cow / Y=1.6 sheep), charging moving herds + warning beacons verified in browser (120 FPS, 0 errors) |
-| M5: Giant Hen, Chase & Caught Flow | In Progress | Building procedural Madam Cluck (Giant Hen), ChaseSystem gap/stumble/caught logic, red danger vignette, and caught/Game Over flow |
-| M6: Feathers, Combo, Score & HUD | Pending | — |
+| M5: Giant Hen, Chase & Caught Flow | Done | Madam Cluck procedural model, stomping camera shake, ChaseSystem (1st stumble closes to 4.5, 2nd within 25s = caught), red vignette, Play Again verified in browser (0 errors) |
+| M6: Feathers, Combo, Score & HUD | In Progress | Building InstancedMesh Feathers, ComboSystem, ScoreSystem + unit tests, and live HUD overlay |
 | M7: Power-ups & Mystery Egg | Pending | — |
 | M8: Pattern Library, Validator & Tiers | Pending | — |
 | M9: Menus, 5 Chick Skins, Shop & Revive | Pending | — |
