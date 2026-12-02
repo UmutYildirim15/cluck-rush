@@ -59,7 +59,7 @@ body,
 
 #debug-root {
   position: fixed;
-  top: 8px;
+  top: 66px;
   left: 8px;
   z-index: 100;
   pointer-events: none;

@@ -9,8 +9,8 @@
 | M4: Animal Herds, Ramps & Back Running | Done | Cow, sheep, horse, donkey herds, hay ramps, groundHeightAt back running (Y=2.6 cow / Y=1.6 sheep), charging moving herds + warning beacons verified in browser (120 FPS, 0 errors) |
 | M5: Giant Hen, Chase & Caught Flow | Done | Madam Cluck procedural model, stomping camera shake, ChaseSystem (1st stumble closes to 4.5, 2nd within 25s = caught), red vignette, Play Again verified in browser (0 errors) |
 | M6: Feathers, Combo, Score & HUD | Done | InstancedMesh white/colored feathers, ComboSystem (×1→×3, 1.5s window), ScoreSystem + 6 unit tests, live HUD verified in browser (120 FPS, 0 errors) |
-| M7: Power-ups & Mystery Egg | In Progress | Building PowerUpSystem, Wing Boost, Horseshoe Magnet, Rubber Boots, Double Yolk, Hay Sled, GoldenEgg, and MysteryEgg |
-| M8: Pattern Library, Validator & Tiers | Pending | — |
+| M7: Power-ups & Mystery Egg | Done | PowerUpSystem (stackable, levels 1–5), Wing Boost (y=7.5 + sky feathers), Horseshoe Magnet, Rubber Boots, Double Yolk, Hay Sled (absorbs hit), GoldenEgg, MysteryEgg verified in browser (0 errors) |
+| M8: Pattern Library, Validator & Tiers | In Progress | Building patterns.js (Tiers 0–4), PatternValidator + Vitest tests, PatternLibrary, and seeded Spawner |
 | M9: Menus, 5 Chick Skins, Shop & Revive | Pending | — |
 | M10: Missions, Rank, Daily & Persistence | Pending | — |
 | M11: Tours, Rich Scenery, Particles & Rooster | Pending | — |
