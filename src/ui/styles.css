@@ -1,0 +1,118 @@
+:root {
+  --bg-panel: rgba(28, 22, 16, 0.84);
+  --bg-card: rgba(255, 248, 232, 0.96);
+  --accent-gold: #f59e0b;
+  --accent-gold-dark: #d97706;
+  --accent-green: #22c55e;
+  --accent-red: #ef4444;
+  --accent-sky: #38bdf8;
+  --text-light: #fffbeb;
+  --text-dark: #292018;
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+    'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a140d;
+  font-family: var(--font-sans);
+  color: var(--text-light);
+  touch-action: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#ui-root .interactive {
+  pointer-events: auto;
+}
+
+#debug-root {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.fps-badge {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.58);
+  color: #a3e635;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.debug-panel {
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.debug-panel button,
+.debug-panel select {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.debug-panel button:hover {
+  background: #334155;
+}
+
+.debug-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
