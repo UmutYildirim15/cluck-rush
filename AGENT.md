@@ -17,7 +17,7 @@ The audience is **everyone, worldwide**: the game must be fully localized (Secti
 
 ### Legal / originality rule
 - The game is called **"Cluck Rush: Chick Escape"**. Never use the name "Subway Surfers", its logos, characters (Jake, Tricky, etc.) or any original assets anywhere in code, UI or assets.
-- All visuals are **procedural (generated in code)**. Do not download third-party copyrighted assets. All audio is **synthesized with the Web Audio API**.
+- **Asset policy (V2 updated):** Procedural generation remains the default. CC0 / permissive assets (e.g. Quaternius, Kenney, Poly Haven, ambientCG) may be used only if bundled locally (no runtime network), optimized, documented in `CREDITS.md`, and provided with a procedural fallback. All audio is synthesized with the Web Audio API (optional local audio manifest fallback in V2).
 
 ---
 
@@ -172,12 +172,13 @@ Coordinate system: **+X right, +Y up, −Z forward**. Use a **floating origin** 
 - **Input buffer:** inputs within 150 ms are queued.
 - Trying to switch past the edge: brief "bump" shake, no damage.
 
-### 5.2 Movement
+### 5.2 Movement (V2 updated speed curve)
 | Parameter | Value |
 |---|---|
-| Starting speed | 14 units/s |
-| Acceleration | 0.08 units/s² |
-| Max speed | 34 units/s |
+| Starting speed | `14` units/s (`SPEED_START`) |
+| Max speed | `50` units/s (`SPEED_MAX`) |
+| Distance constant | `3000` m (`SPEED_DIST_CONST`): `speed(d) = SPEED_MAX - (SPEED_MAX - SPEED_START) * exp(-d / SPEED_DIST_CONST)` |
+| Speed Surges (V2) | Every ~1,200 m, 6 s surge of `+12%` with FOV kick & wind whoosh |
 | Gravity | -38 |
 | Jump velocity | 13 (≈2.2 units high, ≈0.68 s airtime) |
 | Boots jump velocity | 19 (≈4.7 units) |
@@ -215,12 +216,13 @@ After a stumble, grant 0.6 s of invulnerability (so a single mistake is not coun
 
 ---
 
-## 6. The Chaser — Madam Cluck (Giant Hen)
+## 6. The Chaser — Madam Cluck (Giant Hen) (V2 updated)
 
-- Runs **behind** the player. Scale ≈ 6× the chick. Her head and body are visible at the bottom of the screen.
-- State variable `gap` (distance to the player, in units). Start `HEN_GAP_START = 10`.
-- **On stumble**, `gap` shrinks toward 4.5 (over 0.3 s), then recovers over 25 s at `HEN_RECOVER_RATE`.
-- **Caught:** gap ≤ 1.5 or CRASH. Sequence: the hen snaps her beak around the chick, camera shake, a loud "CLUCK!", brief red vignette → Revive screen.
+- Runs **behind** the player. Scale ≈ **3.5×** the chick (V2: shrunk from 6× so she feels huge through distance, shadow, sound, and stomps rather than screen coverage).
+- State variable `gap` (distance to the player, in units). Start `HEN_GAP_START = 14`.
+- **On stumble**, `gap` shrinks toward `HEN_GAP_STUMBLE = 7` (over 0.3 s), then recovers over 25 s.
+- **Screen budget (V2):** projected height ≤ 14% of viewport at normal gap, ≤ 22% at stumble gap; stays in bottom 25% of screen and never covers the central 40% band where the chick runs. Occlusion guard fades or shifts the hen if her silhouette overlaps the chick's screen-space bounding box.
+- **Caught:** gap ≤ 1.5 (animated close during caught sequence) or CRASH. Sequence: the hen snaps her beak around the chick, camera shake, a loud "CLUCK!", brief red vignette → Revive screen.
 - During **Wing Boost** the gap opens automatically and she leaves view; she returns gradually after landing.
 - Procedural animation: ground-shaking stomps (light camera shake), flapping wings, head bob, pecking, flying feather particles, clucking sound (louder as the gap shrinks).
 - On stumble she snaps her beak, and the rooster crows.
@@ -437,15 +439,15 @@ Audio unlocks on the first user interaction (AudioContext unlock).
 
 ---
 
-## 15. Performance Budget
+## 15. Performance Budget (V2 updated)
 
-- Target 60 FPS (mid-range mobile). `renderer.setPixelRatio(min(devicePixelRatio, 2))`; 1 on Low quality.
-- Draw calls ≤ 150. Feathers, grass/wheat, fences, clouds use **InstancedMesh**; static scenery uses **merged geometry**.
+- Target 60 FPS (mid-range mobile). Auto-quality holds ≥ 55 FPS average via dynamic pixel-ratio scaling (0.6–1.5).
+- Initial JS (gzipped) ≤ 450 kB; heavy V2 modules (editor, regions, audio tracks, Mystery Egg scene, Wardrobe previews) are code-split and lazy-loaded.
+- Draw calls: High ≤ 250, Medium ≤ 160, Low ≤ 100. Feathers, grass/wheat, fences, clouds, and scenery props use **InstancedMesh**.
 - Share all materials/geometries; spawn/despawn only through **pools**.
-- Shadows: **blob shadows** (transparent round planes) on Low/Medium; a single directional shadow on High.
+- Shadows: **blob shadows** on Low; following directional PCF shadow map on Medium/High/Ultra.
 - Fixed timestep (1/60) with interpolation; clamp `dt` to 0.05.
-- Check for memory leaks: `dispose` must work correctly when the game restarts.
-- Quality tiers: Low (less scenery, blob shadows, 1x pixel ratio), Medium, High (shadows, more decoration).
+- Quality tiers (`src/data/quality.js`): Low / Medium / High / Ultra / Auto.
 
 ---
 
@@ -505,3 +507,18 @@ At the end of every milestone: run → test → update `PROGRESS.md` → commit.
 - [ ] The 8 launch languages are complete; language is auto-detected and switchable in Settings; layouts survive long strings.
 - [ ] Playable on desktop and mobile touch; clean console; 60 FPS target met.
 - [ ] `README.md` is up to date; `npm run build` succeeds; tests pass.
+
+
+---
+
+## 20. V2 Upgrade Summary (Merged from `V2_SPEC.md`)
+
+All V2 phases (`V2-A` through `V2-H`) extend the V1 architecture while preserving save compatibility (`save.version = 2`):
+- **V2-A (Quick Wins):** Giant Hen footprint (`3.5x`, gap `14`/`7`, screen-space budget ≤ 14%/22%, occlusion guard, chick rim/outline), distance-driven speed curve (`14 -> 50`, `SPEED_DIST_CONST = 3000`, FOV `62 -> 78`, speed lines, wind audio, speed graph), leaderboard player names + All-time/Today/This Week tabs, **zero emojis** in `src/`, `index.html`, `src/data/i18n/`, and `README.md` (enforced by automated test) replaced by a custom 24px SVG icon sprite and hand-crafted farm-signage UI (`docs/UI_DESIGN.md`), free mouse/touch 3D character orbit inspection in Menu & Wardrobe.
+- **V2-B (Stylized Realism):** PBR (`MeshStandardMaterial`), procedural canvas textures (albedo/roughness/normal), PMREM IBL from procedural sky, following PCF shadows, quality-gated post-processing (bloom, FXAA, vignette, color grading), GPU wind vegetation & animated water shaders, `quality.js` tiers (`Low/Medium/High/Ultra/Auto`) + auto-quality dynamic resolution scaler.
+- **V2-C (Roster, Gear & Mystery Egg):** 16 distinct playable characters (Pip, Spark, Cloud, Dusty, Neon, Waddles, Honk, Gobbles, Dash, Hoot, Truffle, Woolly, Clover, Sprout, Frost, Ember), cosmetic gear skins for Wings, Magnet, Boots, and Sled, unified Wardrobe hub, 6-phase animated Mystery Egg opening (tap-to-crack, rarity odds, pity timer, duplicate conversion, skip, Egg Vault), and economy rebalance.
+- **V2-D (Obstacles, Vehicles & Stampedes):** 30+ obstacle variants across 10 gameplay kinds (`JUMP_LOW`, `ROLL_UNDER`, `BLOCK`, `TOP_RUN`, `ONCOMING`, `CROSSING`, `TIMED`, `SURFACE`, `GAP`, `DYNAMIC`), oncoming farm vehicles with headlights/horns/markers, stampeding herds, static animals/vehicles, and dynamic triggered hazards.
+- **V2-E (Level Design):** `LevelDirector` (400–700 m build→peak→release pacing, adaptive difficulty, anti-repetition), Pattern Grammar v2 JSON + ASCII adapter, 150+ hand-authored patterns + procedural composer, 30+ feather art motifs, 14+ signature set pieces, 3 vertical routes, vertex-shader world bend, `PatternValidator` v2 + 100,000-sequence fuzz test, and lazy-loaded `?debug=1&editor=1` Pattern Editor.
+- **V2-F (Regions, Zones, Weather & 100+ Props):** 6 regions every `20,000 m` (`REGION_LENGTH_M` configurable: Meadow Farm, Autumn Harvest, Winter Homestead, Dusty Ranch, Alpine Pasture, Lavender & Vineyard), zones, time of day, weather system, smooth 800–1,000 m transitions with gateway landmarks, 100+ instanced scenery prop variants, Region Travel, and debug jump-to-distance.
+- **V2-G (Music & Audio):** Lookahead step-sequencer music engine with 12+ original procedural tracks, adaptive layers, region-aware playback, Settings music mode, stingers, and positional/surface-aware SFX.
+- **V2-H (Polish & Extra):** Game feel (hit-stop, squash/stretch, haptics), accessibility (high-contrast player, UI scale, left-handed HUD, swipe sensitivity, keyboard menu nav, ARIA), PWA manifest + offline service worker, Save Export/Import JSON, 30+ Achievements, Daily Challenge, Lifetime Stats screen.
