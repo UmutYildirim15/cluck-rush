@@ -13,5 +13,5 @@
 | M8: Pattern Library, Validator & Tiers | Done | 19 validated patterns across Tiers 0–4, PatternValidator + 7 unit tests (25/25 passing), seeded Spawner + debug pattern picker verified in browser (0 errors) |
 | M9: Menus, 5 Chick Skins, Shop & Revive | Done | Storage + 3 migration tests (28/28 passing), Main Menu on 3D Sunset Farm, 5-Chick Select 3D preview, Shop, Settings, Pause (3-2-1), Revive (5s), Game Over verified in browser (0 errors) |
 | M10: Missions, Rank, Daily & Persistence | Done | MissionSystem (sets of 3, Ranks 1–30), Daily Letter Hunt (3D plaques), 7-Day Feed Calendar, localStorage persistence verified across reload in browser (0 errors) |
-| M11: Tours, Rich Scenery, Particles & Rooster | In Progress | Building procedural farm scenery (barn, silo, windmill, wheat, pond, scarecrow, tractor, fireflies), InstancedMesh Particles, and Mr. Rooster sidekick |
-| M12: Web Audio, Polish, Tutorial & 8 Languages | Pending | — |
+| M11: Tours, Rich Scenery, Particles & Rooster | Done | Barn, silo, spinning windmill, wheat, pond, tractor, scarecrow, hills, night fireflies, InstancedMesh particles, Mr. Rooster sidekick verified in browser (0 errors) |
+| M12: Web Audio, Polish, Tutorial & 8 Languages | In Progress | Building procedural Web Audio synthesizer, first-run Tutorial, all 8 launch languages (en, tr, es, fr, de, pt-BR, it, ru) + i18n tests, and final build/QA |

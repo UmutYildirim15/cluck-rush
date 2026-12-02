@@ -10,6 +10,7 @@ import { World } from '../world/World.js';
 import { Spawner } from '../world/Spawner.js';
 import { Chick } from '../entities/Chick.js';
 import { GiantHen } from '../entities/GiantHen.js';
+import { Rooster } from '../entities/Rooster.js';
 import { HayObstacles } from '../entities/HayObstacles.js';
 import { HayRampManager } from '../entities/HayRamp.js';
 import { HerdManager } from '../entities/Herd.js';
@@ -25,6 +26,7 @@ import { ComboSystem } from '../systems/ComboSystem.js';
 import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { PowerUpSystem } from '../systems/PowerUpSystem.js';
 import { MissionSystem } from '../systems/MissionSystem.js';
+import { ParticleSystem } from '../systems/Particles.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { checkNearMiss, classifyCollision } from '../systems/Collision.js';
 import { HUD } from '../ui/HUD.js';
@@ -75,7 +77,9 @@ export class Game {
     this.spawner = null;
     this.chick = null;
     this.giantHen = null;
+    this.rooster = null;
     this.haySled = null;
+    this.particles = null;
     this.obstacles = null;
     this.ramps = null;
     this.herds = null;
@@ -166,6 +170,13 @@ export class Game {
     this.giantHen = new GiantHen(this.bus);
     this.giantHen.init();
     this.scene.add(this.giantHen.group);
+
+    this.rooster = new Rooster();
+    this.rooster.init();
+    this.scene.add(this.rooster.group);
+
+    this.particles = new ParticleSystem(this.scene);
+    this.particles.init();
 
     this.obstacles = new HayObstacles(this.scene);
     this.obstacles.init();
@@ -454,6 +465,7 @@ export class Game {
     this.renderer.setPixelRatio(pr);
     this.renderer.shadowMap.enabled = s.quality === 'high';
     this.world.environment.setQuality(s.quality);
+    this.world.scenery.setQuality(s.quality);
     if (this._fpsEl) {
       this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
     }
@@ -479,6 +491,22 @@ export class Game {
 
     this.bus.on('hen:stomp', ({ dangerRatio }) => {
       this.cameraRig.shake(0.04 + dangerRatio * 0.09, 0.12);
+      this.particles.burst(
+        this.giantHen.group.position.x,
+        1.2,
+        this.giantHen.group.position.z - 0.8,
+        0xffffff,
+        4,
+        3.5
+      );
+    });
+
+    this.bus.on('feather:collected', ({ colored, x, y, z }) => {
+      this.particles.burst(x, y, z, colored ? 0xff6b9d : 0xfff7d6, colored ? 12 : 6, 4.2);
+    });
+
+    this.bus.on('powerup:sled_break', () => {
+      this.particles.burst(this.player.x, this.player.y + 0.5, this.player.z, 0xf59e0b, 18, 6.0);
     });
 
     this.bus.on('combo:tier', ({ multiplier }) => {
@@ -494,7 +522,12 @@ export class Game {
       this.hud.showToast(this.i18n.t('hud.near_miss', { bonus: pts }), false);
     });
 
-    this.bus.on('player:jump', () => this.missions.addProgress('jump_count', 1));
+    this.bus.on('player:jump', ({ boots }) => {
+      this.missions.addProgress('jump_count', 1);
+      if (boots) {
+        this.particles.burst(this.player.x, this.player.y + 0.1, this.player.z, 0x22c55e, 10, 4.5);
+      }
+    });
     this.bus.on('player:roll', () => this.missions.addProgress('roll_count', 1));
 
     this.bus.on('rank:up', ({ rank, eggsReward }) => {
@@ -541,6 +574,7 @@ export class Game {
       this.goldenEggPickups.shiftZ(deltaZ);
       this.mysteryEggPickups.shiftZ(deltaZ);
       this.letterPickups.shiftZ(deltaZ);
+      this.particles.shiftZ(deltaZ);
       this.spawner.shiftZ(deltaZ);
     });
   }
@@ -572,6 +606,8 @@ export class Game {
     this.chick.reset();
     this.haySled.reset();
     this.giantHen.reset();
+    this.rooster.reset();
+    this.particles.reset();
 
     if (!this.state.is(GameState.MENU)) {
       this.state.transition(GameState.MENU);
@@ -597,6 +633,8 @@ export class Game {
     this.chick.reset();
     this.haySled.reset();
     this.giantHen.reset();
+    this.rooster.reset();
+    this.particles.reset();
     this.obstacles.reset();
     this.ramps.reset();
     this.herds.reset();
@@ -1030,6 +1068,18 @@ export class Game {
       dangerRatio: this.chase.dangerRatio,
       isMenu,
     });
+    this.rooster.update(dt, {
+      active: this.chase.roosterActive || this.chase.caught,
+      caught: this.chase.caught,
+      x: this.player.x,
+      z: this.player.z,
+      gap: this.chase.gap,
+      isMenu,
+    });
+    if (this.state.is(GameState.RUNNING)) {
+      this.particles.emitTrail(dt, this.player.x, this.player.y, this.player.z, this.chick.skin);
+    }
+    this.particles.update(dt);
 
     if (this._vignetteEl) {
       this._vignetteEl.style.opacity = isMenu
@@ -1095,6 +1145,8 @@ export class Game {
     if (this.ramps) this.ramps.dispose();
     if (this.obstacles) this.obstacles.dispose();
     if (this.haySled) this.haySled.dispose();
+    if (this.particles) this.particles.dispose();
+    if (this.rooster) this.rooster.dispose();
     if (this.giantHen) this.giantHen.dispose();
     if (this.chick) this.chick.dispose();
     if (this.world) this.world.dispose();

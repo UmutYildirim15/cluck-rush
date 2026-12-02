@@ -2,10 +2,11 @@ import { BALANCE } from '../data/balance.js';
 import { Sky } from './Sky.js';
 import { Environment } from './Environment.js';
 import { ChunkManager } from './ChunkManager.js';
+import { SceneryManager } from './Scenery.js';
 
 /**
  * Coordinates the endless farm world: sky, lighting/tours, road chunk streaming,
- * and floating-origin rebasing every 500 units.
+ * rich farm scenery, and floating-origin rebasing every 500 units.
  */
 export class World {
   /**
@@ -18,6 +19,7 @@ export class World {
     this.sky = new Sky();
     this.environment = new Environment(scene, this.sky);
     this.chunks = new ChunkManager(scene);
+    this.scenery = new SceneryManager(scene);
     this.originShiftCount = 0;
   }
 
@@ -28,6 +30,7 @@ export class World {
     this.chunks.init((chunk) => {
       this.bus.emit('world:chunk_recycled', chunk);
     });
+    this.scenery.init(this.chunks.chunks);
   }
 
   /**
@@ -49,6 +52,7 @@ export class World {
     this.chunks.update(effectiveZ);
     this.sky.update(dt, effectiveZ);
     this.environment.update(dt, effectiveZ);
+    this.scenery.update(dt, effectiveZ, this.environment.isNight);
     return shiftDelta;
   }
 
@@ -57,9 +61,11 @@ export class World {
     this.chunks.reset();
     this.sky.update(0, 0);
     this.environment.update(0, 0);
+    this.scenery.update(0, 0, this.environment.isNight);
   }
 
   dispose() {
+    this.scenery.dispose();
     this.chunks.dispose();
     this.environment.dispose();
     this.sky.dispose();
