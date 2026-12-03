@@ -1,0 +1,132 @@
+
+Running 5 tests using 1 worker
+
+  ✘  1 tests/e2e/v4a_owner_bugs.spec.js:4:3 › V4-A Owner-Reported Bug Regressions › A1+A2+A3: Save Name spam never freezes, Leaderboard persists name, Open Mystery Egg works after Save Name (5.4s)
+  ✘  2 tests/e2e/v4a_owner_bugs.spec.js:67:3 › V4-A Owner-Reported Bug Regressions › A4: Settings has a visible top Back button that returns to Main Menu (5.9s)
+  ✘  3 tests/e2e/v4a_owner_bugs.spec.js:78:3 › V4-A Owner-Reported Bug Regressions › A5: Character Select 3D chick is fully visible above the UI tray (zero overlap) (1.3s)
+  ✘  4 tests/e2e/v4a_owner_bugs.spec.js:106:3 › V4-A Owner-Reported Bug Regressions › A6: Sled absorbing a hit plays sled_absorb SFX (1.6s)
+  ✘  5 tests/e2e/v4a_owner_bugs.spec.js:120:3 › V4-A Owner-Reported Bug Regressions › A7: Crossing 20,000 m changes region, signature weather, and far backdrop together (1.1s)
+
+
+  1) tests/e2e/v4a_owner_bugs.spec.js:4:3 › V4-A Owner-Reported Bug Regressions › A1+A2+A3: Save Name spam never freezes, Leaderboard persists name, Open Mystery Egg works after Save Name 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 250
+    Received:   267.5999999985097
+
+      47 |     }
+      48 |     const maxGap = await page.evaluate(() => window.__maxGapMs);
+    > 49 |     expect(maxGap).toBeLessThan(250);
+         |                    ^
+      50 |
+      51 |     // Now click Open Mystery Egg AFTER Save Name was pressed (Bug A2)
+      52 |     const eggBtn = page.locator('button:has-text("Mystery Egg")');
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v4a_owner_bugs.spec.js:49:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v4a_owner_bugs-V4-A-Owner--b41bc-y-Egg-works-after-Save-Name/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v4a_owner_bugs-V4-A-Owner--b41bc-y-Egg-works-after-Save-Name/error-context.md
+
+  2) tests/e2e/v4a_owner_bugs.spec.js:67:3 › V4-A Owner-Reported Bug Regressions › A4: Settings has a visible top Back button that returns to Main Menu 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.screen-header button:has-text("Back")')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.screen-header button:has-text("Back")') with timeout 5000ms
+      - waiting for locator('.screen-header button:has-text("Back")')
+
+
+      71 |     await page.waitForSelector('.modal-card');
+      72 |     const backBtn = page.locator('.screen-header button:has-text("Back")');
+    > 73 |     await expect(backBtn).toBeVisible();
+         |                           ^
+      74 |     await backBtn.click();
+      75 |     await expect(page.locator('.menu-title')).toBeVisible();
+      76 |   });
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v4a_owner_bugs.spec.js:73:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v4a_owner_bugs-V4-A-Owner--3064c-n-that-returns-to-Main-Menu/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v4a_owner_bugs-V4-A-Owner--3064c-n-that-returns-to-Main-Menu/error-context.md
+
+  3) tests/e2e/v4a_owner_bugs.spec.js:78:3 › V4-A Owner-Reported Bug Regressions › A5: Character Select 3D chick is fully visible above the UI tray (zero overlap) 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 441.8125
+    Received:   515.1479480154503
+
+      101 |
+      102 |     expect(overlap.headY).toBeGreaterThan(20);
+    > 103 |     expect(overlap.feetY).toBeLessThan(overlap.trayTop);
+          |                           ^
+      104 |   });
+      105 |
+      106 |   test('A6: Sled absorbing a hit plays sled_absorb SFX', async ({ page }) => {
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v4a_owner_bugs.spec.js:103:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v4a_owner_bugs-V4-A-Owner--d1b6d-e-the-UI-tray-zero-overlap-/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v4a_owner_bugs-V4-A-Owner--d1b6d-e-the-UI-tray-zero-overlap-/error-context.md
+
+  4) tests/e2e/v4a_owner_bugs.spec.js:106:3 › V4-A Owner-Reported Bug Regressions › A6: Sled absorbing a hit plays sled_absorb SFX 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "sled_absorb"
+    Received: undefined
+
+      115 |       return g.audio.lastSfx;
+      116 |     });
+    > 117 |     expect(sfx).toBe('sled_absorb');
+          |                 ^
+      118 |   });
+      119 |
+      120 |   test('A7: Crossing 20,000 m changes region, signature weather, and far backdrop together', async ({
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v4a_owner_bugs.spec.js:117:17
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v4a_owner_bugs-V4-A-Owner--b8425-a-hit-plays-sled-absorb-SFX/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v4a_owner_bugs-V4-A-Owner--b8425-a-hit-plays-sled-absorb-SFX/error-context.md
+
+  5) tests/e2e/v4a_owner_bugs.spec.js:120:3 › V4-A Owner-Reported Bug Regressions › A7: Crossing 20,000 m changes region, signature weather, and far backdrop together 
+
+    Error: expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "clear"
+
+      147 |     expect(res.before.region).toBe('meadow');
+      148 |     expect(res.after.region).toBe('autumn');
+    > 149 |     expect(res.after.weather).not.toBe(res.before.weather);
+          |                                   ^
+      150 |     expect(res.after.backdrop).toBe('autumn');
+      151 |   });
+      152 | });
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v4a_owner_bugs.spec.js:149:35
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v4a_owner_bugs-V4-A-Owner--b4f5a-r-and-far-backdrop-together/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v4a_owner_bugs-V4-A-Owner--b4f5a-r-and-far-backdrop-together/error-context.md
+
+  5 failed
+    tests/e2e/v4a_owner_bugs.spec.js:4:3 › V4-A Owner-Reported Bug Regressions › A1+A2+A3: Save Name spam never freezes, Leaderboard persists name, Open Mystery Egg works after Save Name 
+    tests/e2e/v4a_owner_bugs.spec.js:67:3 › V4-A Owner-Reported Bug Regressions › A4: Settings has a visible top Back button that returns to Main Menu 
+    tests/e2e/v4a_owner_bugs.spec.js:78:3 › V4-A Owner-Reported Bug Regressions › A5: Character Select 3D chick is fully visible above the UI tray (zero overlap) 
+    tests/e2e/v4a_owner_bugs.spec.js:106:3 › V4-A Owner-Reported Bug Regressions › A6: Sled absorbing a hit plays sled_absorb SFX 
+    tests/e2e/v4a_owner_bugs.spec.js:120:3 › V4-A Owner-Reported Bug Regressions › A7: Crossing 20,000 m changes region, signature weather, and far backdrop together 
