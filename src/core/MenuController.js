@@ -115,14 +115,14 @@ export class MenuController {
     });
 
     this.chickSelect = new WardrobeUI(g.uiRoot, g.i18n, {
-      onPreview: (skinId) => g.chick.setSkin(skinId),
-      onSelect: (skinId) => {
+      onPreviewCharacter: (skinId) => g.chick.setSkin(skinId),
+      onSelectCharacter: (skinId) => {
         g.storage.data.skins.selected = skinId;
         g.chick.setSkin(skinId);
         g.storage.save();
         g.bus.emit('loadout:changed', { slot: 'character', id: skinId });
       },
-      onBuy: (skinId) =>
+      onBuyCharacter: (skinId) =>
         this.router.guardAction(`buy_skin_${skinId}`, () => {
           const skin = getSkinById(skinId);
           if (g.storage.data.skins.unlocked.includes(skinId)) return true;
@@ -135,9 +135,24 @@ export class MenuController {
           g.bus.emit('loadout:changed', { slot: 'character', id: skinId });
           return true;
         }),
+      onPreviewGear: (slot, idOrMap) => {
+        g.chick.clearAllGear();
+        if (slot === 'full' && idOrMap) {
+          for (const s of ['wings', 'magnet', 'boots', 'sled']) {
+            if (idOrMap[s]) g.chick.setGearSlot(s, idOrMap[s]);
+          }
+          g.chick.setPreviewGearPose('wings');
+        } else if (slot && slot !== 'none' && idOrMap) {
+          g.chick.setGearSlot(slot, idOrMap);
+          g.chick.setPreviewGearPose(slot);
+        }
+      },
       onSelectGear: (slot, gearId) => {
         g.storage.data.gear.equipped[slot] = gearId;
         g.storage.save();
+        g.chick.clearAllGear();
+        g.chick.setGearSlot(slot, gearId);
+        g.chick.setPreviewGearPose(slot);
         g.bus.emit('loadout:changed', { slot, id: gearId });
       },
       onBuyGear: (slot, gearId) =>
@@ -149,11 +164,15 @@ export class MenuController {
           g.storage.data.gear.unlocked[slot].push(gearId);
           g.storage.data.gear.equipped[slot] = gearId;
           g.storage.save();
+          g.chick.clearAllGear();
+          g.chick.setGearSlot(slot, gearId);
+          g.chick.setPreviewGearPose(slot);
           g.bus.emit('loadout:changed', { slot, id: gearId });
           return true;
         }),
-      onOpenEgg: () => this.openEggOpening(1),
+      onOpenVault: () => this.openEggOpening(1),
       onClose: () => {
+        g.chick.clearAllGear();
         g.chick.setSkin(g.storage.data.skins.selected);
         this.router.pop();
       },

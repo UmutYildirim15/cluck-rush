@@ -358,6 +358,10 @@ export class Game {
     this.bus.on('powerup:start', ({ id }) => {
       this.audio.playPowerupStart();
       this.menuCtrl.hud.showToast(this.i18n.t(`powerup.${id}`), true);
+      if (id === 'wings' || id === 'magnet' || id === 'boots' || id === 'sled') {
+        const gearSkinId = this.storage.data.gear?.equipped?.[id];
+        if (gearSkinId) this.chick.setGearSlot(id, gearSkinId);
+      }
       if (id === 'wings') {
         this.missions.addProgress('use_wings', 1);
         this.player.isFlying = true;
@@ -370,6 +374,9 @@ export class Game {
       }
     });
     this.bus.on('powerup:end', ({ id }) => {
+      if (id === 'wings' || id === 'magnet' || id === 'boots' || id === 'sled') {
+        this.chick.setGearSlot(id, null);
+      }
       if (id === 'wings') {
         this.player.isFlying = false;
         this.clearSafeZone(this.player.z, BALANCE.POWERUP_LANDING_CLEAR);

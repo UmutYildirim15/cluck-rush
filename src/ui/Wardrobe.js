@@ -22,11 +22,27 @@ export class WardrobeUI {
     this._tab = 'characters';
     this._previewCharId = 'pip';
     this._previewGearId = null;
+    this._fullLoadout = false;
   }
 
   show(saveData) {
     this._previewCharId = saveData.skins.selected;
+    this._fullLoadout = false;
+    this._sync3DPreview(saveData);
     this._render(saveData);
+  }
+
+  _sync3DPreview(saveData) {
+    if (!this.cb.onPreviewGear) return;
+    if (this._fullLoadout) {
+      this.cb.onPreviewGear('full', saveData.gear.equipped);
+    } else if (this._tab === 'characters') {
+      this.cb.onPreviewGear('none', null);
+    } else {
+      const id =
+        this._previewGearId || saveData.gear.equipped[this._tab] || GEAR_SKINS[this._tab][0].id;
+      this.cb.onPreviewGear(this._tab, id);
+    }
   }
 
   _render(saveData) {
@@ -68,6 +84,16 @@ export class WardrobeUI {
       rightPills.appendChild(vaultBtn);
     }
 
+    const fullBtn = document.createElement('button');
+    fullBtn.className = `btn btn-sm interactive ${this._fullLoadout ? 'btn-success' : 'btn-secondary'}`;
+    setIconLabel(fullBtn, 'star', this._fullLoadout ? 'Full: ON' : 'Full Loadout');
+    fullBtn.addEventListener('click', () => {
+      this._fullLoadout = !this._fullLoadout;
+      this._sync3DPreview(saveData);
+      this._render(saveData);
+    });
+    rightPills.appendChild(fullBtn);
+
     const eggs = document.createElement('div');
     eggs.className = 'hud-pill';
     eggs.appendChild(createIcon('golden-egg', 'cr-icon cr-icon-gold'));
@@ -93,8 +119,10 @@ export class WardrobeUI {
       setIconLabel(btn, t.icon, label);
       btn.addEventListener('click', () => {
         this._tab = t.id;
+        this._fullLoadout = false;
         this._previewGearId =
           t.id === 'characters' ? null : saveData.gear.equipped[t.id] || GEAR_SKINS[t.id][0].id;
+        this._sync3DPreview(saveData);
         this._render(saveData);
       });
       tabRow.appendChild(btn);
@@ -211,6 +239,8 @@ export class WardrobeUI {
       pill.appendChild(sp);
       pill.addEventListener('click', () => {
         this._previewGearId = g.id;
+        this._fullLoadout = false;
+        this._sync3DPreview(saveData);
         this._render(saveData);
       });
       pills.appendChild(pill);

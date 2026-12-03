@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getSkinById } from '../data/skins.js';
 import { createBlobShadow, getCachedGeometry, getToonMaterial } from '../utils/geometry.js';
 import { damp } from '../utils/math.js';
+import { animateGearVisual, createGearVisual } from './GearFactory.js';
 
 /**
  * Procedural low-poly Baby Chick hero with 5 skins and full procedural animations:
@@ -35,12 +36,39 @@ export class Chick {
     this._shadow = null;
     this._neonBodyMat = null;
     this._neonWingMat = null;
+    this._gearMount = new THREE.Group();
+    this._gearVisuals = { wings: null, magnet: null, boots: null, sled: null };
+    this._previewGearPose = null;
   }
 
   init() {
     this._shadow = createBlobShadow(0.55, 0.3);
     this.group.add(this._shadow);
     this._buildModel();
+    this.bodyPivot.add(this._gearMount);
+  }
+
+  setGearSlot(slot, skinId) {
+    if (this._gearVisuals[slot]) {
+      this._gearMount.remove(this._gearVisuals[slot]);
+      this._gearVisuals[slot] = null;
+    }
+    if (skinId) {
+      const vis = createGearVisual(slot, skinId);
+      this._gearMount.add(vis);
+      this._gearVisuals[slot] = vis;
+    }
+  }
+
+  clearAllGear() {
+    for (const slot of ['wings', 'magnet', 'boots', 'sled']) {
+      this.setGearSlot(slot, null);
+    }
+    this._previewGearPose = null;
+  }
+
+  setPreviewGearPose(slot) {
+    this._previewGearPose = slot || null;
   }
 
   /**
@@ -51,6 +79,7 @@ export class Chick {
     this.skin = getSkinById(skinId);
     this._clearBody();
     this._buildModel();
+    this.bodyPivot.add(this._gearMount);
   }
 
   /**
@@ -532,6 +561,22 @@ export class Chick {
       this._rightWing.rotation.z = 0.9;
     }
 
+    // Animate mounted 3D gear visuals (Wardrobe preview + In-Run parity)
+    for (const slot of ['wings', 'magnet', 'boots', 'sled']) {
+      if (this._gearVisuals[slot]) {
+        animateGearVisual(this._gearVisuals[slot], this._animTime);
+      }
+    }
+    if (state === 'idle' && this._previewGearPose) {
+      if (this._previewGearPose === 'wings') {
+        this.bodyPivot.position.y = 0.35 + Math.sin(this._animTime * 4.5) * 0.1;
+      } else if (this._previewGearPose === 'boots') {
+        this.bodyPivot.position.y = Math.max(0, Math.sin(this._animTime * 4.2)) * 0.42;
+      } else if (this._previewGearPose === 'sled') {
+        this.bodyPivot.position.y = 0.22 + Math.sin(this._animTime * 5) * 0.04;
+      }
+    }
+
     // Blink visibility when invulnerable or Wing Boost ending
     if (ctrlState.blink) {
       this.bodyPivot.visible = Math.floor(this._animTime * 16) % 2 === 0;
@@ -557,6 +602,7 @@ export class Chick {
     this._flyBlend = 0;
     this._prevPos = null;
     this._currPos = null;
+    this.clearAllGear();
     this.bodyPivot.visible = true;
     this.setBootsVisible(false);
   }
