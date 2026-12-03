@@ -412,11 +412,14 @@ export class Storage {
    * @param {string} rawName
    * @param {string} [fallback='Player']
    */
-  setEntryPlayerName(entry, rawName, fallback = 'Player') {
+  setEntryPlayerName(entryOrId, rawName, fallback = 'Player') {
     const clean = sanitizePlayerName(rawName, fallback);
     this.data.profile.name = clean;
-    if (entry) {
-      entry.name = clean;
+    if (entryOrId && typeof entryOrId === 'object') {
+      entryOrId.name = clean;
+    } else if (typeof entryOrId === 'string') {
+      const found = (this.data.highscores || []).find((e) => e.id === entryOrId);
+      if (found) found.name = clean;
     }
     this.save();
     return clean;

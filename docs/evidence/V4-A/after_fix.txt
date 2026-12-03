@@ -1,0 +1,11 @@
+
+Running 6 tests using 2 workers
+
+  ✓  1 tests/e2e/v4a_owner_bugs.spec.js:4:3 › V4-A Owner-Reported Bug Regressions › A1+A2+A3: Save Name spam never freezes, Leaderboard persists name, Open Mystery Egg works after Save Name (2.1s)
+  ✓  3 tests/e2e/v4a_owner_bugs.spec.js:67:3 › V4-A Owner-Reported Bug Regressions › A4: Settings has a visible top Back button that returns to Main Menu (677ms)
+  ✓  4 tests/e2e/v4a_owner_bugs.spec.js:78:3 › V4-A Owner-Reported Bug Regressions › A5: Character Select 3D chick is fully visible above the UI tray (zero overlap) (987ms)
+  ✓  5 tests/e2e/v4a_owner_bugs.spec.js:106:3 › V4-A Owner-Reported Bug Regressions › A6: Sled absorbing a hit plays sled_absorb SFX (824ms)
+  ✓  6 tests/e2e/v4a_owner_bugs.spec.js:120:3 › V4-A Owner-Reported Bug Regressions › A7: Crossing 20,000 m changes region, signature weather, and far backdrop together (834ms)
+  ✓  2 tests/e2e/crawler_spam.spec.js:4:3 › V4 Harness: UI Crawler & Button Spam Resilience › BFS crawler visits every menu screen, verifies Back/Close returns cleanly with 0 errors (6.5s)
+
+  6 passed (7.7s)

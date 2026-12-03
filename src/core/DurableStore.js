@@ -49,6 +49,9 @@ export class DurableStore {
   constructor() {
     this._db = null;
     this._slotFlip = false;
+    this._idbInFlight = false;
+    this._idbPending = null;
+    this._lastSnapshotMs = 0;
     this.persisted = false;
     this.usageBytes = 0;
     this.quotaBytes = 0;
@@ -95,11 +98,21 @@ export class DurableStore {
   }
 
   async writeIDB(envelope) {
+    // V4-A1 Write coalescing: at most 1 in-flight write + 1 pending latest envelope (prevents freeze under spam!)
+    if (this._idbInFlight) {
+      this._idbPending = envelope;
+      return true;
+    }
+    this._idbInFlight = true;
     const db = await this.openIDB();
-    if (!db) return false;
+    if (!db) {
+      this._idbInFlight = false;
+      this._idbPending = null;
+      return false;
+    }
     const slotKey = this._slotFlip ? 'slot_b' : 'slot_a';
     this._slotFlip = !this._slotFlip;
-    return new Promise((resolve) => {
+    const ok = await new Promise((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(envelope, slotKey);
@@ -109,6 +122,13 @@ export class DurableStore {
         resolve(false);
       }
     });
+    this._idbInFlight = false;
+    if (this._idbPending) {
+      const next = this._idbPending;
+      this._idbPending = null;
+      this.writeIDB(next);
+    }
+    return ok;
   }
 
   async readBestIDB() {
@@ -132,7 +152,11 @@ export class DurableStore {
     });
   }
 
-  saveRollingSnapshot(envelope) {
+  saveRollingSnapshot(envelope, force = false) {
+    const now = Date.now();
+    // Rate-limit snapshot rotation to at most once every 30s (never per button click)
+    if (!force && now - this._lastSnapshotMs < 30000) return;
+    this._lastSnapshotMs = now;
     try {
       if (typeof localStorage === 'undefined') return;
       const raw = localStorage.getItem(SNAPSHOT_KEY);

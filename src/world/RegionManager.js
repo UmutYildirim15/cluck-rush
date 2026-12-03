@@ -109,6 +109,13 @@ export class RegionManager {
     if (rawIdx > this._lastCrossedIndex) {
       this._lastCrossedIndex = rawIdx;
       this.currentRegionId = state.currentRegion.id;
+      // V4-A7: Choreographed 20 km crossing switches signature weather together with region & backdrop!
+      if (!this._forcedWeather) {
+        const sig =
+          state.currentRegion.signatureWeather || state.currentRegion.weatherPool?.[0] || 'clear';
+        this.weatherId = sig;
+        this._weatherTimer = 55;
+      }
       this.bus.emit('region:enter', {
         region: state.currentRegion,
         distance: totalDist,

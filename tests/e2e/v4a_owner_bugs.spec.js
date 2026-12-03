@@ -92,7 +92,7 @@ test.describe('V4-A Owner-Reported Bug Regressions', () => {
         const v = g.chick.group.position.clone();
         v.y += worldY;
         v.project(g.camera);
-        return ((1 - v.y) * 0.5) * window.innerHeight;
+        return (1 - v.y) * 0.5 * window.innerHeight;
       };
       const feetY = projY(0);
       const headY = projY(1.35);

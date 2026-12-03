@@ -28,6 +28,25 @@ export class CameraRig {
     this._shakeY = 0;
     this._roll = 0;
     this._menuAngle = 0;
+    this._viewportOffsetY = 0;
+  }
+
+  /**
+   * Shift the camera's projection window vertically (V4-A5) so 3D characters in Wardrobe
+   * stay centered in the unobstructed area above the bottom UI tray.
+   * @param {number} fraction - e.g. 0.24 shifts the rendered subject upward by 24% of viewport height
+   */
+  setViewportOffsetY(fraction = 0) {
+    this._viewportOffsetY = fraction;
+    if (typeof window === 'undefined') return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    if (Math.abs(fraction) < 0.001) {
+      this.camera.clearViewOffset();
+    } else {
+      this.camera.setViewOffset(w, h, 0, Math.round(h * fraction), w, h);
+    }
+    this.camera.updateProjectionMatrix();
   }
 
   /**

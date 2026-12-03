@@ -4,6 +4,7 @@ import { Sky } from './Sky.js';
 import { Environment } from './Environment.js';
 import { ChunkManager } from './ChunkManager.js';
 import { SceneryManager } from './Scenery.js';
+import { RegionBackdrop } from './RegionBackdrop.js';
 import { setGroundRegionTint } from './Ground.js';
 
 const _fogA = new THREE.Color();
@@ -25,6 +26,7 @@ export class World {
     this.environment = new Environment(scene, this.sky);
     this.chunks = new ChunkManager(scene);
     this.scenery = new SceneryManager(scene);
+    this.backdrop = new RegionBackdrop(scene);
     this.originShiftCount = 0;
   }
 
@@ -36,6 +38,7 @@ export class World {
       this.bus.emit('world:chunk_recycled', chunk);
     });
     this.scenery.init(this.chunks.chunks);
+    this.backdrop.init();
   }
 
   /**
@@ -58,6 +61,7 @@ export class World {
     this.sky.update(dt, effectiveZ);
     this.environment.update(dt, effectiveZ);
     this.scenery.update(dt, effectiveZ, this.environment.isNight);
+    this.backdrop.update(effectiveZ);
     return shiftDelta;
   }
 
@@ -68,6 +72,7 @@ export class World {
    */
   applyRegionTheme(regionState, lightningFlash = 0) {
     if (!regionState) return;
+    this.backdrop.applyRegion(regionState);
     const { currentRegion, nextRegion, blend, weather, weatherIntensity } = regionState;
     setGroundRegionTint(
       currentRegion.groundTint,
@@ -98,6 +103,7 @@ export class World {
   }
 
   dispose() {
+    this.backdrop.dispose();
     this.scenery.dispose();
     this.chunks.dispose();
     this.environment.dispose();

@@ -73,8 +73,14 @@ export class MenuController {
       },
       onChicks: () =>
         this.router.push('wardrobe', {
-          onShow: () => this.chickSelect.show(g.storage.data),
-          onHide: () => this.chickSelect.hide(),
+          onShow: () => {
+            g.cameraRig.setViewportOffsetY(0.24);
+            this.chickSelect.show(g.storage.data);
+          },
+          onHide: () => {
+            g.cameraRig.setViewportOffsetY(0);
+            this.chickSelect.hide();
+          },
         }),
       onShop: () =>
         this.router.push('shop', {
@@ -276,9 +282,15 @@ export class MenuController {
         this.gameOverUI.hide();
         this.openEggOpening(count);
       },
+      onSaveName: (rawName) =>
+        g.storage.setEntryPlayerName(
+          g._lastRunEntry || null,
+          rawName,
+          g.i18n.t('leaderboard.player_default')
+        ),
       onSavePlayerName: (rawName) =>
         g.storage.setEntryPlayerName(
-          g._lastRunEntry?.id || null,
+          g._lastRunEntry || null,
           rawName,
           g.i18n.t('leaderboard.player_default')
         ),

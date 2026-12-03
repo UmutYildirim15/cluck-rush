@@ -1325,3 +1325,20 @@ body,
 .hud-btn {
   min-height: 44px;
 }
+
+/* V4-A4 Shared ScreenHeader */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.screen-header h2 {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  justify-content: center;
+}

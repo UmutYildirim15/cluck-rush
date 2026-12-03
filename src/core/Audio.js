@@ -28,6 +28,7 @@ export class AudioEngine {
     this._speedRatio = 0;
     this._activeVoices = 0;
     this._maxVoices = 18;
+    this.lastSfx = null;
 
     // V2 wind speed-perception audio bed
     this._windGain = null;
@@ -310,8 +311,17 @@ export class AudioEngine {
   }
 
   playRubberChicken() {
+    this.lastSfx = 'rubber_chicken';
     this._tone(780, 'sawtooth', 0.18, 0.28, this.sfxGain, 1180);
     this._tone(1120, 'sawtooth', 0.24, 0.24, this.sfxGain, 420);
+  }
+
+  playSledAbsorb() {
+    // V4-A6: Layered wood crack + hay burst + comic boing!
+    this.lastSfx = 'sled_absorb';
+    this._tone(150, 'sawtooth', 0.11, 0.34, this.sfxGain, 68);
+    this._tone(420, 'triangle', 0.18, 0.28, this.sfxGain, 680);
+    this._tone(240, 'sine', 0.22, 0.26, this.sfxGain, 520);
   }
 
   dispose() {

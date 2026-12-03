@@ -1,6 +1,7 @@
 import { SUPPORTED_LANGUAGES } from '../core/I18n.js';
 import { TRACKS } from '../data/tracks.js';
 import { setIconLabel } from './Icons.js';
+import { createScreenHeader } from './ScreenHeader.js';
 
 /**
  * Settings modal (V2: zero emojis, SVG icons, profile name & high-contrast player toggle).
@@ -21,10 +22,17 @@ export class Settings {
     const card = document.createElement('div');
     card.className = 'modal-card modal-wide';
 
-    const h2 = document.createElement('h2');
-    h2.className = 'title-with-icon';
-    setIconLabel(h2, 'settings', this.i18n.t('settings.title'));
-    card.appendChild(h2);
+    card.appendChild(
+      createScreenHeader({
+        i18n: this.i18n,
+        title: this.i18n.t('settings.title'),
+        icon: 'settings',
+        onBack: () => {
+          this.hide();
+          this.cb.onClose();
+        },
+      })
+    );
 
     // Player Profile Name input
     const nameRow = document.createElement('div');

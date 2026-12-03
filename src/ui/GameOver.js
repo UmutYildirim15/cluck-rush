@@ -111,13 +111,17 @@ export class GameOver {
       saveBtn.className = 'btn btn-success btn-sm';
       setIconLabel(saveBtn, 'check', this.i18n.t('leaderboard.save_name'));
 
+      let savedOnce = false;
       const confirmName = () => {
-        if (this.cb.onSaveName) {
-          const saved = this.cb.onSaveName(input.value);
-          input.value = saved;
-        }
+        if (savedOnce || saveBtn.disabled) return;
+        savedOnce = true;
         saveBtn.disabled = true;
         input.disabled = true;
+        const handler = this.cb.onSaveName || this.cb.onSavePlayerName;
+        if (handler) {
+          const saved = handler(input.value);
+          if (typeof saved === 'string') input.value = saved;
+        }
       };
       saveBtn.addEventListener('click', confirmName);
       input.addEventListener('keydown', (e) => {
@@ -157,13 +161,27 @@ export class GameOver {
 
     if (summary.mysteryEggs > 0) {
       let remaining = summary.mysteryEggs;
+      let opening = false;
       const mBtn = document.createElement('button');
       mBtn.className = 'btn btn-success';
       setIconLabel(mBtn, 'mystery-egg', `${this.i18n.t('gameover.mystery_egg')} (${remaining})`);
       mBtn.addEventListener('click', () => {
+        if (opening || remaining <= 0) return;
+        opening = true;
+        if (this.cb.onOpenEgg) {
+          try {
+            this.cb.onOpenEgg();
+            remaining = 0;
+            mBtn.disabled = true;
+            return;
+          } catch {
+            // Fall through to direct reward fallback (never stuck!)
+          }
+        }
         const reward = MysteryEggManager.rollReward();
-        this.cb.onMysteryReward(reward);
+        if (this.cb.onMysteryReward) this.cb.onMysteryReward(reward);
         remaining -= 1;
+        opening = false;
         const text =
           reward.type === 'eggs'
             ? this.i18n.t('gameover.mystery_reward_eggs', { amount: reward.amount })

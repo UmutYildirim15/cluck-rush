@@ -141,7 +141,11 @@ export class RunController {
     if (!g.powerups.consumeSled()) return false;
     g.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME * 2;
     g.clearSafeZone(g.player.z, 18);
+    g.audio.playSledAbsorb();
+    g.particles.burst(g.player.x, g.player.y + 0.5, g.player.z, 0xe6b83a, 16, 5.5);
+    this._vibrate([25, 20, 25]);
     g.cameraRig.shake(0.35, 0.25);
+    g.bus.emit('sled:absorb');
     g._lastCollisionLabel = 'sled_absorbed';
     return true;
   }

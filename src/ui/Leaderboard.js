@@ -1,4 +1,5 @@
 import { createIcon, setIconLabel } from './Icons.js';
+import { createScreenHeader } from './ScreenHeader.js';
 
 /**
  * Local Leaderboard modal with All-Time / Today / This Week tabs and editable Profile Name.
@@ -26,10 +27,17 @@ export class LeaderboardUI {
     const card = document.createElement('div');
     card.className = 'modal-card modal-wide';
 
-    const h2 = document.createElement('h2');
-    h2.className = 'title-with-icon';
-    setIconLabel(h2, 'trophy', this.i18n.t('leaderboard.title'));
-    card.appendChild(h2);
+    card.appendChild(
+      createScreenHeader({
+        i18n: this.i18n,
+        title: this.i18n.t('leaderboard.title'),
+        icon: 'trophy',
+        onBack: () => {
+          this.hide();
+          this.cb.onClose();
+        },
+      })
+    );
 
     // Editable profile name bar
     const profileBar = document.createElement('div');
@@ -45,9 +53,17 @@ export class LeaderboardUI {
     const saveBtn = document.createElement('button');
     saveBtn.className = 'btn btn-secondary btn-sm';
     setIconLabel(saveBtn, 'edit', this.i18n.t('leaderboard.save_name'));
+    let saveLock = false;
     saveBtn.addEventListener('click', () => {
+      if (saveLock) return;
+      saveLock = true;
+      saveBtn.disabled = true;
       const clean = this.cb.onSaveProfileName(input.value);
       input.value = clean;
+      setTimeout(() => {
+        saveLock = false;
+        saveBtn.disabled = false;
+      }, 300);
     });
     profileBar.append(input, saveBtn);
     card.appendChild(profileBar);
