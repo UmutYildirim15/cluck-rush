@@ -278,6 +278,7 @@ export class HerdManager {
     this._animTime += dt;
     for (let i = 0; i < this.active.length; i += 1) {
       const h = this.active[i];
+      h.prevZ = h.z;
       if (h.moving) {
         // Only start charging when within ~110 units ahead of player
         if (h.z < playerZ + 12 && h.z > playerZ - 115) {
@@ -343,10 +344,19 @@ export class HerdManager {
     }
   }
 
+  applyInterpolation(alpha) {
+    for (let i = 0; i < this.active.length; i += 1) {
+      const h = this.active[i];
+      if (h.prevZ === undefined) continue;
+      h.mesh.position.z = h.prevZ + (h.z - h.prevZ) * alpha;
+    }
+  }
+
   shiftZ(deltaZ) {
     for (let i = 0; i < this.active.length; i += 1) {
       const h = this.active[i];
       h.z += deltaZ;
+      if (h.prevZ !== undefined) h.prevZ += deltaZ;
       h.mesh.position.z = h.z;
       this._updateBox(h);
     }

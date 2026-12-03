@@ -97,7 +97,8 @@ export class Environment {
       this.dirLight.shadow.camera.right = d;
       this.dirLight.shadow.camera.top = d;
       this.dirLight.shadow.camera.bottom = -d;
-      this.dirLight.shadow.bias = -0.0008;
+      this.dirLight.shadow.bias = -0.0006;
+      this.dirLight.shadow.normalBias = 0.03;
       if (this.dirLight.shadow.map) {
         this.dirLight.shadow.map.dispose();
         this.dirLight.shadow.map = null;
@@ -175,9 +176,12 @@ export class Environment {
       }
     }
 
-    // Keep directional light centered around player Z for consistent shadows
-    this.dirLight.position.set(this._state.sunDir.x, this._state.sunDir.y, anchorZ + 18);
-    this.dirLight.target.position.set(0, 0, anchorZ - 12);
+    // Snap directional shadow camera to texel increments to eliminate shadow shimmer on moving objects
+    const sz = this.dirLight.shadow.mapSize.x || 1024;
+    const texel = 52 / sz;
+    const snappedZ = Math.round(anchorZ / texel) * texel;
+    this.dirLight.position.set(this._state.sunDir.x, this._state.sunDir.y, snappedZ + 18);
+    this.dirLight.target.position.set(0, 0, snappedZ - 12);
     this.dirLight.target.updateMatrixWorld();
   }
 

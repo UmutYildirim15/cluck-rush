@@ -22,14 +22,24 @@ export function aabbIntersects(a, b) {
 }
 
 /**
+ * Swept Z interval overlap helper (prevents fast oncoming vehicles > 70 u/s from tunneling).
+ */
+export function sweptOverlapZ(prevMinZ, prevMaxZ, currMinZ, currMaxZ, obsMinZ, obsMaxZ) {
+  const sweepMin = Math.min(prevMinZ, currMinZ);
+  const sweepMax = Math.max(prevMaxZ, currMaxZ);
+  return sweepMin < obsMaxZ && sweepMax > obsMinZ;
+}
+
+/**
  * Classify collision between the player's AABB and an obstacle or herd.
  *
  * @param {object} playerBox - { minX, maxX, minY, maxY, minZ, maxZ }
  * @param {number} prevPlayerX - player X on previous frame (to detect side-scrape during lane switch)
  * @param {object} obs - { type: 'bale'|'beam'|'stack'|'herd', box, topY? }
+ * @param {number} [prevPlayerZ] - optional previous player Z for swept anti-tunneling check
  * @returns {'none'|'stumble'|'side_scrape'|'crash'}
  */
-export function classifyCollision(playerBox, prevPlayerX, obs) {
+export function classifyCollision(playerBox, prevPlayerX, obs, prevPlayerZ) {
   const box = obs.box;
 
   // Forgiving side tolerance for lateral grazing
@@ -42,7 +52,29 @@ export function classifyCollision(playerBox, prevPlayerX, obs) {
     maxZ: box.maxZ,
   };
 
-  if (!aabbIntersects(playerBox, shrunk)) {
+  let hit = aabbIntersects(playerBox, shrunk);
+  if (!hit && typeof prevPlayerZ === 'number') {
+    const halfZ = (playerBox.maxZ - playerBox.minZ) * 0.5;
+    const overlapXY =
+      playerBox.minX < shrunk.maxX &&
+      playerBox.maxX > shrunk.minX &&
+      playerBox.minY < shrunk.maxY &&
+      playerBox.maxY > shrunk.minY;
+    if (
+      overlapXY &&
+      sweptOverlapZ(
+        prevPlayerZ - halfZ,
+        prevPlayerZ + halfZ,
+        playerBox.minZ,
+        playerBox.maxZ,
+        shrunk.minZ,
+        shrunk.maxZ
+      )
+    ) {
+      hit = true;
+    }
+  }
+  if (!hit) {
     return 'none';
   }
 

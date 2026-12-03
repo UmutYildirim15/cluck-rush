@@ -64,9 +64,12 @@ export function createGroundChunk(chunkIndex = 0) {
   road.receiveShadow = true;
   group.add(road);
 
-  // 2. Subtle wheel ruts / lane dividers (InstancedMesh = 1 draw call per chunk)
+  // 2. Subtle wheel ruts / lane dividers (InstancedMesh = 1 draw call per chunk, polygonOffset prevents Z-fighting)
   const rutGeo = getCachedGeometry('chunk_rut', () => new THREE.PlaneGeometry(0.28, len));
   const rutMat = getToonMaterial(COLORS.DIRT_RUT, { flatShading: false });
+  rutMat.polygonOffset = true;
+  rutMat.polygonOffsetFactor = -1;
+  rutMat.polygonOffsetUnits = -1;
   const rutOffsets = [-3.2, -1.6, -0.8, 0.8, 1.6, 3.2];
   const rutInst = new THREE.InstancedMesh(rutGeo, rutMat, rutOffsets.length);
   const rutDummy = new THREE.Object3D();

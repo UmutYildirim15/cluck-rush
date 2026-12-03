@@ -207,7 +207,14 @@ export class GiantHen {
 
     const desiredX = target.caught ? target.x : target.x * 0.65 + this._lateralDodge;
     this._x = damp(this._x, desiredX, 6, dt);
-    this.group.position.set(this._x, 0, target.z + target.gap);
+    if (!this._prevPos) {
+      this._prevPos = new THREE.Vector3(this._x, 0, target.z + target.gap);
+      this._currPos = new THREE.Vector3(this._x, 0, target.z + target.gap);
+    } else {
+      this._prevPos.copy(this._currPos);
+      this._currPos.set(this._x, 0, target.z + target.gap);
+    }
+    this.group.position.copy(this._currPos);
 
     const freq = target.caught ? 6 : 10 + target.dangerRatio * 3;
     const stride = Math.sin(this._animTime * freq);
@@ -253,10 +260,24 @@ export class GiantHen {
     }
   }
 
+  shiftZ(deltaZ) {
+    if (this._prevPos) this._prevPos.z += deltaZ;
+    if (this._currPos) this._currPos.z += deltaZ;
+    this.group.position.z += deltaZ;
+  }
+
+  applyInterpolation(alpha) {
+    if (this._prevPos && this._currPos) {
+      this.group.position.lerpVectors(this._prevPos, this._currPos, alpha);
+    }
+  }
+
   reset() {
     this._animTime = 0;
     this._snapTimer = 0;
     this._x = 0;
+    this._prevPos = null;
+    this._currPos = null;
     this.bodyPivot.rotation.set(0, 0, 0);
   }
 

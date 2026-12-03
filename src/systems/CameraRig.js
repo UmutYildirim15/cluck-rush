@@ -19,7 +19,13 @@ export class CameraRig {
     this._fovPulse = 0;
 
     this._pos = new THREE.Vector3(0, BALANCE.CAMERA_BASE_Y, BALANCE.CAMERA_BASE_Z);
+    this._prevPos = this._pos.clone();
+    this._renderPos = this._pos.clone();
     this._lookAt = new THREE.Vector3(0, BALANCE.CAMERA_LOOK_Y, BALANCE.CAMERA_LOOK_Z);
+    this._prevLookAt = this._lookAt.clone();
+    this._renderLookAt = this._lookAt.clone();
+    this._shakeX = 0;
+    this._shakeY = 0;
     this._roll = 0;
     this._menuAngle = 0;
   }
@@ -50,7 +56,9 @@ export class CameraRig {
    */
   snapTo(z = 0) {
     this._pos.set(0, BALANCE.CAMERA_BASE_Y, z + BALANCE.CAMERA_BASE_Z);
+    this._prevPos.copy(this._pos);
     this._lookAt.set(0, BALANCE.CAMERA_LOOK_Y, z + BALANCE.CAMERA_LOOK_Z);
+    this._prevLookAt.copy(this._lookAt);
     this.camera.position.copy(this._pos);
     this.camera.lookAt(this._lookAt);
     this.camera.fov = BALANCE.CAMERA_FOV_MIN;
@@ -58,13 +66,32 @@ export class CameraRig {
   }
 
   /**
-   * Shift Z position during floating-origin rebase.
+   * Shift Z position during floating-origin rebase (shifts both prev & curr so alpha interpolation never jumps!).
    * @param {number} deltaZ
    */
   shiftZ(deltaZ) {
     this._pos.z += deltaZ;
+    this._prevPos.z += deltaZ;
     this._lookAt.z += deltaZ;
+    this._prevLookAt.z += deltaZ;
     this.camera.position.z += deltaZ;
+  }
+
+  /**
+   * Apply fixed-timestep interpolation between prev & curr camera transforms (eliminates 120/144 Hz judder).
+   * @param {number} alpha
+   */
+  applyInterpolation(alpha) {
+    const a = clamp(alpha, 0, 1);
+    this._renderPos.lerpVectors(this._prevPos, this._pos, a);
+    this._renderLookAt.lerpVectors(this._prevLookAt, this._lookAt, a);
+    this.camera.position.set(
+      this._renderPos.x + this._shakeX,
+      this._renderPos.y + this._shakeY,
+      this._renderPos.z
+    );
+    this.camera.lookAt(this._renderLookAt);
+    this.camera.rotation.z += this._roll;
   }
 
   /**
@@ -73,6 +100,10 @@ export class CameraRig {
    * @param {object} target
    */
   update(dt, target) {
+    this._prevPos.copy(this._pos);
+    this._prevLookAt.copy(this._lookAt);
+    this._shakeX = 0;
+    this._shakeY = 0;
     if (target.mode === 'menu') {
       if (target.orbitPos) {
         this._pos.x = damp(this._pos.x, target.orbitPos.x, 10, dt);
@@ -125,6 +156,8 @@ export class CameraRig {
       this._shakeStrength = damp(this._shakeStrength, 0, 10, dt);
     }
 
+    this._shakeX = sx;
+    this._shakeY = sy;
     this.camera.position.set(this._pos.x + sx, this._pos.y + sy, this._pos.z);
     this.camera.lookAt(this._lookAt);
 

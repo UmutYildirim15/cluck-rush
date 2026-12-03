@@ -432,7 +432,14 @@ export class Chick {
     this._state = state;
 
     // Position & shadow height
-    this.group.position.set(ctrlState.x, ctrlState.y, ctrlState.z);
+    if (!this._prevPos) {
+      this._prevPos = new THREE.Vector3(ctrlState.x, ctrlState.y, ctrlState.z);
+      this._currPos = new THREE.Vector3(ctrlState.x, ctrlState.y, ctrlState.z);
+    } else {
+      this._prevPos.copy(this._currPos);
+      this._currPos.set(ctrlState.x, ctrlState.y, ctrlState.z);
+    }
+    this.group.position.copy(this._currPos);
     if (this._shadow) {
       const groundH = ctrlState.groundY || 0;
       const heightAboveGround = Math.max(0, ctrlState.y - groundH);
@@ -533,9 +540,23 @@ export class Chick {
     }
   }
 
+  shiftZ(deltaZ) {
+    if (this._prevPos) this._prevPos.z += deltaZ;
+    if (this._currPos) this._currPos.z += deltaZ;
+    this.group.position.z += deltaZ;
+  }
+
+  applyInterpolation(alpha) {
+    if (this._prevPos && this._currPos) {
+      this.group.position.lerpVectors(this._prevPos, this._currPos, alpha);
+    }
+  }
+
   reset() {
     this._animTime = 0;
     this._flyBlend = 0;
+    this._prevPos = null;
+    this._currPos = null;
     this.bodyPivot.visible = true;
     this.setBootsVisible(false);
   }

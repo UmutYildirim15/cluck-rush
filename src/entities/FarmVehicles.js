@@ -228,6 +228,8 @@ export class FarmVehicleManager {
 
     for (let i = 0; i < this.active.length; i += 1) {
       const it = this.active[i];
+      it.prevX = it.x;
+      it.prevZ = it.z;
 
       if (it.kind === 'ONCOMING') {
         const distAhead = playerZ - it.z;
@@ -290,6 +292,8 @@ export class FarmVehicleManager {
   getTopHeightAt(x, z, playerY) {
     for (let i = 0; i < this.active.length; i += 1) {
       const it = this.active[i];
+      it.prevX = it.x;
+      it.prevZ = it.z;
       if (it.kind !== 'ONCOMING' && it.kind !== 'TOP_RUN') continue;
       if (
         x >= it.box.minX - 0.15 &&
@@ -309,9 +313,19 @@ export class FarmVehicleManager {
     return this.active.filter((it) => it.kind !== 'SURFACE' && it.activeHazard);
   }
 
+  applyInterpolation(alpha) {
+    for (let i = 0; i < this.active.length; i += 1) {
+      const it = this.active[i];
+      if (it.prevX === undefined) continue;
+      it.mesh.position.x = it.prevX + (it.x - it.prevX) * alpha;
+      it.mesh.position.z = it.prevZ + (it.z - it.prevZ) * alpha;
+    }
+  }
+
   shiftZ(deltaZ) {
     for (let i = 0; i < this.active.length; i += 1) {
       this.active[i].z += deltaZ;
+      if (this.active[i].prevZ !== undefined) this.active[i].prevZ += deltaZ;
       this.active[i].mesh.position.z = this.active[i].z;
       this._updateBox(this.active[i]);
     }
