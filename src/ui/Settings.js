@@ -130,6 +130,58 @@ export class Settings {
         this.cb.onChange({ controlHints: v })
       )
     );
+    card.appendChild(
+      this._toggleRow(this.i18n.t('settings.left_handed'), settings.leftHanded, (v) =>
+        this.cb.onChange({ leftHanded: v })
+      )
+    );
+
+    // UI Scale slider (85%..120%)
+    const scaleRow = document.createElement('div');
+    scaleRow.className = 'setting-row';
+    const scaleLbl = document.createElement('span');
+    scaleLbl.textContent = this.i18n.t('settings.ui_scale');
+    const scaleInput = document.createElement('input');
+    scaleInput.type = 'range';
+    scaleInput.min = '85';
+    scaleInput.max = '120';
+    scaleInput.value = String(Math.round((settings.uiScale || 1) * 100));
+    scaleInput.addEventListener('input', () =>
+      this.cb.onChange({ uiScale: Number(scaleInput.value) / 100 })
+    );
+    scaleRow.append(scaleLbl, scaleInput);
+    card.appendChild(scaleRow);
+
+    // Save Export / Import row
+    const saveRow = document.createElement('div');
+    saveRow.className = 'setting-row';
+    const exportBtn = document.createElement('button');
+    exportBtn.className = 'btn btn-sm btn-secondary';
+    exportBtn.textContent = this.i18n.t('settings.export_save');
+    exportBtn.addEventListener('click', () => {
+      if (this.cb.onExportSave) this.cb.onExportSave();
+    });
+    const importBtn = document.createElement('button');
+    importBtn.className = 'btn btn-sm btn-secondary';
+    importBtn.textContent = this.i18n.t('settings.import_save');
+    importBtn.addEventListener('click', () => {
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'application/json,.json';
+      fileInput.addEventListener('change', () => {
+        const f = fileInput.files?.[0];
+        if (!f || !this.cb.onImportSave) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const ok = this.cb.onImportSave(String(reader.result || ''));
+          importBtn.textContent = this.i18n.t(ok ? 'settings.import_ok' : 'settings.import_err');
+        };
+        reader.readAsText(f);
+      });
+      fileInput.click();
+    });
+    saveRow.append(exportBtn, importBtn);
+    card.appendChild(saveRow);
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-primary';

@@ -1,21 +1,19 @@
-# QA.md — Cluck Rush: Chick Escape
+# QA.md — Cluck Rush: Chick Escape (V2 Final Verification)
 
-Manual and automated verification checklist (AGENT.md Section 18).
+## Automated Test Suite (`npm run test`)
+All 13 test suites pass (`tests/*.test.js`):
+- `tests/emoji_ban.test.js` — Zero emojis across `src/`, `index.html`, `src/data/i18n/*.js`, and `README.md`.
+- `tests/i18n.test.js` — 100% key parity and zero missing/unknown keys across all 8 launch languages (`en`, `tr`, `es`, `fr`, `de`, `pt-BR`, `it`, `ru`).
+- `tests/speed_hen.test.js` — Distance-driven speed curve (`14 -> 50 u/s`) and Giant Hen screen-space budget & occlusion guard (`<= 14%` normal, `<= 22%` on 1st stumble).
+- `tests/mystery_egg.test.js` — Rarity table, 10-egg Rare pity timer, 40-egg Epic+ pity timer, and 40% duplicate Golden Egg refund.
+- `tests/director_fuzz.test.js` — 153+ V2 patterns, 14 set pieces, LevelDirector anti-repetition, and **100,000 / 100,000** procedural fuzz sequences passing Validator v2.
+- `tests/regions_weather.test.js` — 20,000 m region cadence, 900 m smooth blend, weather pool, and debug jump-to-distance.
+- `tests/audio_tracks.test.js` — 13 original procedural tracks and `Auto` / `Shuffle` / `Off` / pinned track resolution.
+- `tests/achievements.test.js` — 32 achievements, Golden Egg payouts, and Legendary Ember unlock at 20+ achievements.
+- `tests/storage.test.js`, `tests/collision.test.js`, `tests/combo_score.test.js`, `tests/pattern_validator.test.js`, `tests/rng.test.js` — Core V1 + V2 persistence migration, collision math, combo/score math, and seeded RNG.
 
-## Automated Tests (`npm run test` — 6 files, 29/29 passed)
-- [x] `PatternValidator`: guarantees passable path, respects reaction distance, validates all 19 patterns in `patterns.js`
-- [x] `ComboSystem`: 1.5 s window decay, tier thresholds (×1.0 → ×3.0), stumble reset
-- [x] `ScoreSystem`: distance × combo × rank × double yolk formula, feather & near-miss bonuses
-- [x] `Collision`: front crash, side scrape stumble, bale/beam stumble, herd top landing, near miss
-- [x] `Storage`: save/load, version migration (`v0` → `v1`), defaults on corrupted JSON
-- [x] `rng`: deterministic sequences for identical numeric and string seeds
-- [x] `i18n`: all 8 launch languages (`en`, `tr`, `es`, `fr`, `de`, `pt-BR`, `it`, `ru`) contain zero unknown keys and 100% key coverage; interpolation and locale detection verified
-
-## Manual & Browser Verification (`http://localhost:5173/?debug=1`)
-- [x] **Controls:** Left/Right (`A`/`D`/Arrows), Jump (`W`/`Up`/`Space`), Roll (`S`/`Down`), Fast-fall, Hay Sled (`H`), Pause (`P`/`Esc`), plus touch swipe & double-tap handlers
-- [x] **Collisions:** Front crash, side scrape bounce-back, bale/beam stumble, 2nd stumble within 25 s → caught by Madam Cluck + Mr. Rooster
-- [x] **Herds & Ramps:** Cow (`Y=2.6`), sheep (`Y=1.6`), donkey (`Y=2.2`), horse (`Y=3.0`) back running via Hay Ramps; moving herds with rotating red warning beacon
-- [x] **Power-ups:** Wing Boost (`Y=7.5` + sky feathers + safe landing), Horseshoe Magnet, Rubber Boots, Double Yolk (`×2`), Hay Sled (absorbs hit), Golden Egg & Mystery Egg
-- [x] **Menus & Persistence:** Main Menu (3D Sunset Harvest farm), 5-Chick Select (live 3D preview), Shop (upgrades + Sled pack), Missions (3-mission sets + Rank 1–30), Daily Letter Hunt & 7-Day Feed Calendar persisted across reload, Pause 3-2-1 countdown, 5 s Revive prompt, Game Over summary
-- [x] **Localization & Layouts:** Tested `tr`, `de`, `ru`, and `en` in Settings & Main Menu — zero button overflow or clipping
-- [x] **Build & Console:** `npm run build` succeeds (185.5 kB gzipped), `npm run lint` passes with 0 errors/warnings, 0 browser console errors
+## Browser Verification (`http://localhost:5173/?debug=1`)
+- **Console errors:** 0 across every phase (V2-A through V2-H).
+- **Performance:** Sustained 120 FPS on desktop macOS Chrome with PBR, IBL, PCF shadows, UnrealBloom post-processing, and weather particles.
+- **Bundle Size:** Initial gzipped JS ~221 kB (budget `<= 450 kB`), with `PatternEditor` lazy-loaded as a separate `1.01 kB` chunk.
+- **Visual Comparisons:** Saved in `docs/screens/` (`v2a_before_pbr.png`, `v2b_after_pbr.png`, `v2f_winter_snow.png`).

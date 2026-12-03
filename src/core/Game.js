@@ -48,7 +48,9 @@ import { Settings } from '../ui/Settings.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { GameOver } from '../ui/GameOver.js';
 import { LeaderboardUI } from '../ui/Leaderboard.js';
+import { AchievementsUI } from '../ui/Achievements.js';
 import { MissionsUI } from '../ui/Missions.js';
+import { evaluateAchievements } from '../data/achievements.js';
 import { DailyRewardUI } from '../ui/DailyReward.js';
 import { TutorialUI } from '../ui/Tutorial.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
@@ -134,8 +136,10 @@ export class Game {
     this.pauseMenu = null;
     this.gameOverUI = null;
     this.leaderboardUI = null;
+    this.achievementsUI = null;
     this.missionsUI = null;
     this.dailyUI = null;
+    this._hitStopTimer = 0;
 
     // Run transient state
     this.runGoldenEggs = 0;
@@ -355,6 +359,10 @@ export class Game {
         this.mainMenu.hide();
         this.leaderboardUI.show(this.storage.data.profile.name);
       },
+      onStats: () => {
+        this.mainMenu.hide();
+        this.achievementsUI.show(this.storage.data);
+      },
       onSettings: () => {
         this._returnToPauseFromSettings = false;
         this.mainMenu.hide();
@@ -447,6 +455,21 @@ export class Game {
       onProfileName: (rawName) => {
         this.storage.setEntryPlayerName(null, rawName, this.i18n.t('leaderboard.player_default'));
       },
+      onExportSave: () => {
+        const json = this.storage.exportJSON();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cluck-rush-save.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      onImportSave: (jsonStr) => {
+        const ok = this.storage.importJSON(jsonStr);
+        if (ok) this._applySettings(this.storage.data.settings);
+        return ok;
+      },
       onClose: () => {
         if (this._returnToPauseFromSettings && this.state.is(GameState.PAUSED)) {
           this.pauseMenu.show();
@@ -460,6 +483,10 @@ export class Game {
       getEntries: (tab) => this.storage.getFilteredHighscores(tab),
       onSaveProfileName: (rawName) =>
         this.storage.setEntryPlayerName(null, rawName, this.i18n.t('leaderboard.player_default')),
+      onClose: () => this.mainMenu.show(this.storage.data),
+    });
+
+    this.achievementsUI = new AchievementsUI(this.uiRoot, this.i18n, {
       onClose: () => this.mainMenu.show(this.storage.data),
     });
 
@@ -544,6 +571,10 @@ export class Game {
     if (this.postFX) this.postFX.applyQuality(tier);
     this.audio.setVolumes(s);
     this.audio.setMusicPreference(s.musicTrack || 'auto');
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--ui-scale', String(s.uiScale || 1));
+      document.body.classList.toggle('left-handed', Boolean(s.leftHanded));
+    }
     if (this._fpsEl) {
       this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
     }
@@ -652,8 +683,8 @@ export class Game {
       if (!this.storage.data.regions.discovered.includes(region.id)) {
         this.storage.data.regions.discovered.push(region.id);
       }
-      if (region.id === 'winter' && !this.storage.data.skins.owned.includes('frost')) {
-        this.storage.data.skins.owned.push('frost');
+      if (region.id === 'winter' && !this.storage.data.skins.unlocked.includes('frost')) {
+        this.storage.data.skins.unlocked.push('frost');
       }
       this.storage.save();
     });
@@ -1057,11 +1088,23 @@ export class Game {
     return true;
   }
 
+  _vibrate(pattern) {
+    if (
+      this.storage.data.settings.vibration &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function'
+    ) {
+      navigator.vibrate(pattern);
+    }
+  }
+
   _applyStumble(reason) {
     if (!this.state.is(GameState.RUNNING)) return;
     if (this._tryAbsorbWithSled()) return;
 
     this._lastCollisionLabel = `stumble (${reason})`;
+    this._hitStopTimer = 0.055;
+    this._vibrate([30]);
     this.player.invulnTimer = BALANCE.STUMBLE_INVULN_TIME;
     this.player.stumbleAnimTimer = 0.45;
     this.combo.breakCombo();
@@ -1079,6 +1122,7 @@ export class Game {
 
   _triggerCaught(cause) {
     this._caughtCause = cause;
+    this._vibrate([60, 30, 60]);
     this.player.isCaught = true;
     this.audio.playCaught();
     this.tutorialUI.hide();
@@ -1133,6 +1177,10 @@ export class Game {
       this.i18n.t('leaderboard.player_default')
     );
     this._lastRunEntry = entry;
+    const newlyUnlocked = evaluateAchievements(this.storage.data);
+    if (newlyUnlocked.length > 0) {
+      this.storage.save();
+    }
     this.state.transition(GameState.GAMEOVER);
     this.gameOverUI.showSummary({
       score: this.score.displayScore,
@@ -1216,6 +1264,10 @@ export class Game {
         this._finishGameOver();
       }
     } else if (this.state.is(GameState.RUNNING)) {
+      if (this._hitStopTimer > 0) {
+        this._hitStopTimer -= dt;
+        return;
+      }
       const prevX = this.player.x;
       this.powerups.update(dt);
       this.herds.update(dt, this.player.z);

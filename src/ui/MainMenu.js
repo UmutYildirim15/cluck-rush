@@ -94,6 +94,7 @@ export class MainMenu {
       { icon: 'missions', label: this.i18n.t('menu.missions'), fn: this.cb.onMissions },
       { icon: 'calendar', label: this.i18n.t('menu.daily'), fn: this.cb.onDaily },
       { icon: 'trophy', label: this.i18n.t('menu.leaderboard'), fn: this.cb.onLeaderboard },
+      { icon: 'star', label: this.i18n.t('menu.stats'), fn: this.cb.onStats },
       { icon: 'settings', label: this.i18n.t('menu.settings'), fn: this.cb.onSettings },
     ];
     for (const item of navItems) {
