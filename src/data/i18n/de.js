@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Spielstand importieren',
   'settings.import_ok': 'Importiert!',
   'settings.import_err': 'Ungültige Datei',
+  'settings.silly_mode': 'Quatsch-Modus (Easter Eggs)',
+  'easter.disco_mode': 'DISCO-MODUS!',
+  'easter.joke_q': 'Warum ueberquerte das Huhn die Strasse?',
+  'easter.joke_a': 'Um auf die andere Seite zu kommen!',
+  'easter.diddle': 'Die Kuh sprang ueber den Mond!',
+  'easter.rubber': 'QUIETSCH! Gummihuhn!',
 };

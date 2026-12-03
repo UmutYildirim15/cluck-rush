@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Импорт сохранения',
   'settings.import_ok': 'Импортировано!',
   'settings.import_err': 'Неверный файл',
+  'settings.silly_mode': 'Веселый режим (Пасхалки)',
+  'easter.disco_mode': 'ДИСКО-РЕЖИМ!',
+  'easter.joke_q': 'Зачем курица перешла дорогу?',
+  'easter.joke_a': 'Чтобы попасть на другую сторону!',
+  'easter.diddle': 'Корова перепрыгнула через луну!',
+  'easter.rubber': 'ПИСК! Резиновый цыпленок!',
 };

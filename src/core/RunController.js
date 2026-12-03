@@ -58,6 +58,7 @@ export class RunController {
     }
     g.gatewayArch.update(g.player.z);
     g.weatherFX.update(dt, g.player.z, rState.weather, rState.weatherIntensity);
+    g.easterEggs.updateRun(g.player.distance, g.world.environment.isNight);
     g.spawner.update(g.player.z, g.player.distance, g.player.speed, {
       nextLetter,
       regionId: rState.currentRegion.id,

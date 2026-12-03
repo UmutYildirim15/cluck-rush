@@ -309,6 +309,11 @@ export class AudioEngine {
     this._tone(540, 'sine', 0.05, 0.15, this.sfxGain, 620);
   }
 
+  playRubberChicken() {
+    this._tone(780, 'sawtooth', 0.18, 0.28, this.sfxGain, 1180);
+    this._tone(1120, 'sawtooth', 0.24, 0.24, this.sfxGain, 420);
+  }
+
   dispose() {
     if (typeof window !== 'undefined') {
       window.removeEventListener('pointerdown', this._unlock);

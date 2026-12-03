@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Importa salvataggio',
   'settings.import_ok': 'Importato!',
   'settings.import_err': 'File non valido',
+  'settings.silly_mode': 'Modalita Buffa (Segreti)',
+  'easter.disco_mode': 'MODALITA DISCO!',
+  'easter.joke_q': 'Perche il pollo ha attraversato la strada?',
+  'easter.joke_a': 'Per arrivare dall altro lato!',
+  'easter.diddle': 'La mucca ha saltato la luna!',
+  'easter.rubber': 'SQUEAK! Pollo di gomma!',
 };

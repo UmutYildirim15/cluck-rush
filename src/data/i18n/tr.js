@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Kaydı İçe Aktar',
   'settings.import_ok': 'İçe Aktarıldı!',
   'settings.import_err': 'Geçersiz Dosya',
+  'settings.silly_mode': 'Eğlence Modu (Sürprizler)',
+  'easter.disco_mode': 'DİSKO MODU!',
+  'easter.joke_q': 'Tavuk neden karşıdan karşıya geçti?',
+  'easter.joke_a': 'Karşı tarafa geçmek için!',
+  'easter.diddle': 'İnek ayın üstünden atladı!',
+  'easter.rubber': 'VİYK! Lastik Civciv!',
 };

@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Importar progresso',
   'settings.import_ok': 'Importado!',
   'settings.import_err': 'Arquivo inválido',
+  'settings.silly_mode': 'Modo Divertido (Segredos)',
+  'easter.disco_mode': 'MODO DISCO!',
+  'easter.joke_q': 'Por que a galinha atravessou a estrada?',
+  'easter.joke_a': 'Para chegar do outro lado!',
+  'easter.diddle': 'A vaca pulou sobre a lua!',
+  'easter.rubber': 'QUIC! Frango de borracha!',
 };

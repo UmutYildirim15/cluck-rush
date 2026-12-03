@@ -135,6 +135,11 @@ export class Settings {
         this.cb.onChange({ leftHanded: v })
       )
     );
+    card.appendChild(
+      this._toggleRow(this.i18n.t('settings.silly_mode'), settings.sillyMode !== false, (v) =>
+        this.cb.onChange({ sillyMode: v })
+      )
+    );
 
     // UI Scale slider (85%..120%)
     const scaleRow = document.createElement('div');

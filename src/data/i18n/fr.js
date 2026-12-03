@@ -191,4 +191,10 @@ export default {
   'settings.import_save': 'Importer sauvegarde',
   'settings.import_ok': 'Importé!',
   'settings.import_err': 'Fichier invalide',
+  'settings.silly_mode': 'Mode loufoque (Secrets)',
+  'easter.disco_mode': 'MODE DISCO!',
+  'easter.joke_q': 'Pourquoi la poule a-t-elle traverse la route?',
+  'easter.joke_a': 'Pour aller de l autre cote!',
+  'easter.diddle': 'La vache a saute par-dessus la lune!',
+  'easter.rubber': 'COUIC! Poulet en caoutchouc!',
 };

@@ -39,6 +39,7 @@ import { MissionSystem } from '../systems/MissionSystem.js';
 import { ParticleSystem } from '../systems/Particles.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { OrbitInspector } from '../systems/OrbitInspector.js';
+import { EasterEggManager } from '../systems/EasterEggs.js';
 import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudget.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { DEFAULT_MENU_TOUR_INDEX } from '../data/tours.js';
@@ -69,6 +70,7 @@ export class Game {
 
     this.autoQuality = new AutoQualityController();
     this.audio = new AudioEngine();
+    this.easterEggs = new EasterEggManager(this.bus);
     this.speedLines = new SpeedLinesOverlay();
     this.menuCtrl = new MenuController(this);
     this.runCtrl = new RunController(this);
@@ -189,9 +191,16 @@ export class Game {
       onTapEmote: () => {
         if (this.chick) this.chick.triggerEmote();
         this.audio.playJump(false);
+        this.easterEggs.onMenuCharacterTap();
       },
     });
     this.orbit.init();
+    this._onEasterKey = (e) => {
+      if (this.state.is(GameState.MENU) || this.state.is(GameState.PAUSED)) {
+        this.easterEggs.onKey(e.key);
+      }
+    };
+    window.addEventListener('keydown', this._onEasterKey);
 
     this._bindEvents();
     this._createOverlays();
@@ -265,6 +274,7 @@ export class Game {
     if (this.postFX) this.postFX.applyQuality(tier);
     this.audio.setVolumes(s);
     this.audio.setMusicPreference(s.musicTrack || 'auto');
+    this.easterEggs.setSillyMode(s.sillyMode !== false);
     if (typeof document !== 'undefined') {
       document.documentElement.style.setProperty('--ui-scale', String(s.uiScale || 1));
       document.body.classList.toggle('left-handed', Boolean(s.leftHanded));
@@ -340,6 +350,27 @@ export class Game {
       this.menuCtrl.hud.showToast(this.i18n.t('hud.speed_surge'), true);
     });
     this.bus.on('vehicle:horn', () => this.audio.playVehicleHorn());
+    this.bus.on('easter:disco_armed', () => {
+      this.audio.playRegionFanfare();
+    });
+    this.bus.on('easter:disco_start', () => {
+      this.audio.setMusicPreference('cluck_disco');
+      this.menuCtrl.hud.showToast(this.i18n.t('easter.disco_mode'), true);
+    });
+    this.bus.on('easter:other_side_q', () => {
+      this.menuCtrl.hud.showToast(this.i18n.t('easter.joke_q'), false);
+    });
+    this.bus.on('easter:other_side_a', () => {
+      this.audio.playRankUp();
+      this.menuCtrl.hud.showToast(this.i18n.t('easter.joke_a'), true);
+    });
+    this.bus.on('easter:diddle', () => {
+      this.menuCtrl.hud.showToast(this.i18n.t('easter.diddle'), true);
+    });
+    this.bus.on('easter:rubber_chicken', ({ confetti }) => {
+      this.audio.playRubberChicken();
+      this.particles.burst(0, 1.0, 0, confetti ? 0xfacc15 : 0xf43f5e, confetti ? 28 : 12, 6);
+    });
     this.bus.on('region:enter', ({ region }) => {
       this.audio.playRegionFanfare();
       this.audio.setRegion(region.id);
@@ -463,6 +494,8 @@ export class Game {
     this.spawner.reset();
     this.feathers.spawnLine(1, -6, 6, 0.9, 2.0, false);
     this.menuCtrl.hud.setVisible(true);
+    this.audio.setMusicPreference(this.storage.data.settings.musicTrack || 'auto');
+    this.easterEggs.onRunStart();
     if (!this.state.is(GameState.RUNNING)) this.state.transition(GameState.RUNNING);
   }
 

@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Import Save',
   'settings.import_ok': 'Imported!',
   'settings.import_err': 'Invalid File',
+  'settings.silly_mode': 'Silly Mode (Easter Eggs)',
+  'easter.disco_mode': 'DISCO MODE!',
+  'easter.joke_q': 'Why did the chicken cross the road?',
+  'easter.joke_a': 'To get to the other side!',
+  'easter.diddle': 'Hey Diddle Diddle! Cow over the moon!',
+  'easter.rubber': 'SQUEAK! Rubber Chick!',
 };

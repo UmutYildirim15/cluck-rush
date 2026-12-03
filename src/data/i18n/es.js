@@ -190,4 +190,10 @@ export default {
   'settings.import_save': 'Importar partida',
   'settings.import_ok': 'Importado!',
   'settings.import_err': 'Archivo inválido',
+  'settings.silly_mode': 'Modo divertido (Secretos)',
+  'easter.disco_mode': 'MODO DISCO!',
+  'easter.joke_q': 'Por que cruzo el pollo la calle?',
+  'easter.joke_a': 'Para llegar al otro lado!',
+  'easter.diddle': 'La vaca salto sobre la luna!',
+  'easter.rubber': 'CUIK! Pollo de goma!',
 };

@@ -167,6 +167,18 @@ export const TRACKS = [
     bass: [0, 0, 4, 4, 3, 3, 5, 5, 0, 0, 2, 2, 4, 4, 0, 0],
     perc: [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2],
   },
+  {
+    id: 'cluck_disco',
+    title: 'Cluck Disco',
+    bpm: 124,
+    region: null,
+    wave: 'sawtooth',
+    bassWave: 'triangle',
+    scale: A_MIN,
+    melody: [0, -1, 4, 5, 7, -1, 5, 4, 3, -1, 5, 4, 2, -1, 4, 0],
+    bass: [0, 7, 0, 7, 3, 5, 3, 5, 4, 7, 4, 7, 2, 5, 4, 0],
+    perc: [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2],
+  },
 ];
 
 export function getTrackById(id) {
