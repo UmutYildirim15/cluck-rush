@@ -69,6 +69,17 @@ export const REGIONS = [
     zones: ['lavender_rows', 'vineyard_hills', 'olive_grove', 'stone_villa'],
     weatherPool: ['clear', 'clear', 'cloudy', 'storm'],
   },
+  {
+    id: 'tropical',
+    nameKey: 'region.tropical',
+    groundTint: 0xa7f3d0,
+    roadTint: 0xfde68a,
+    fogTint: 0xbaf3e8,
+    gatewayColor: 0x0d9488,
+    musicTrack: 'sunrise_banjo',
+    zones: ['banana_grove', 'bamboo_lane', 'lagoon_bridge', 'palm_beach'],
+    weatherPool: ['clear', 'clear', 'rain', 'storm'],
+  },
 ];
 
 export const WEATHER_CONFIG = {

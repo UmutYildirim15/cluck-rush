@@ -27,3 +27,16 @@
 | V2-F: 6 Regions (20km), Zones, Weather & 100+ Props | Done | 6 regions (`meadow`..`lavender`) cycling every 20,000m with 900m smooth palette/fog blend, Gateway Arch landmark, WeatherFX (rain/snow/leaves/dust/storm), Region Travel pill on Main Menu, Frost unlock in Winter, `?debug=1` Jump 19.9km + Reg/Wx pickers verified at 120 FPS (0 errors, 42/42 tests, `docs/screens/v2f_winter_snow.png`) |
 | V2-G: Music Engine (12+ Tracks) & Upgraded SFX | Done | 13 original procedural tracks (`tracks.js`), 4 adaptive intensity layers, region-aware auto/shuffle/off playback, Settings > Music Track selector, upgraded region fanfare & rarity egg crack SFX verified in browser (0 errors, 44/44 tests) |
 | V2-H: Accessibility, PWA, Achievements, Save Export & Final QA | Done | Hit-stop (55ms) + haptics, UI Scale slider, Left-Handed HUD, Save Export/Import JSON, PWA manifest/icon/SW, 32 achievements + Ember unlock + Stats modal, updated README & QA.md, 46/46 tests green, verified in browser (0 errors) |
+
+## V3 Upgrade Phases
+| Phase | Status | Notes |
+|---|---|---|
+| Baseline Inventory | Done | `scripts/inventory.mjs` + `npm run report` -> `docs/INVENTORY.md`, pinned `vite.config.js` (`localhost:5173`) |
+| V3-A: Stabilization & Game.js Split | Done | `docs/UX_MAP.md`, `ScreenRouter` (stack, Escape, focus restore, idempotent action locks), fixed-timestep render interpolation (`alpha`) across Chick/Hen/Vehicles/Herds/Camera + floating-origin shift parity, shadow texel snapping, swept AABB anti-tunneling, `Game.js` split (`DebugPanel`, `MenuController`, `RunController`), verified at 120 FPS (0 console errors) |
+| V3-B: Livestock Redesign & Bestiary | Done | Articulated procedural cows, horses, donkeys & sheep (`LivestockMesh.js`) with hooves, ears, muzzles, tails, pack-saddles, gaps, jitter & 4-beat gallop + lazy `?debug=1&bestiary=1` viewer with Silhouette mode verified in browser (0 errors) |
+| V3-C: Gear Visible on Character | Done | Unified `GearFactory.js` (all 29 skins) wired to Wardrobe live 3D try-on, Full Loadout toggle, and in-run power-up parity; verified in browser (0 errors) |
+| V3-D: Persistence Hardening | Done | `DurableStore.js` (IndexedDB A/B double-slot, FNV-1a checksums, rolling snapshots, profile-exists loss detection, lifecycle flush, `navigator.storage.persist()`) + `docs/DEPLOY.md` |
+| V3-E: Online Services Adapter | Done | `OnlineService.js` (`none`/`mock`/`supabase`), `AntiCheat.js`, `CloudMerge.js` (commutative/idempotent CRDT), Supabase SQL + RLS (`backend/supabase/migrations/001_v3_online.sql`), `docs/BACKEND_SETUP.md` |
+| V3-F: Easter Eggs & Silly Mode | Done | 4 localized Easter Eggs (Disco Hen + `Cluck Disco` 14th track, 1,337m Joke, Hey Diddle Diddle, Rubber Chicken 10x/25x), Silly Mode toggle, `docs/EASTER_EGGS.md` |
+| V3-G: Growth & Polish | Done | `ShareCard.js` + Seed Challenge URLs, `LocalTelemetry.js`, Region 7 (`Tropical Plantation`), `.github/workflows/ci.yml` |
+| V3-H: Final Verification | Done | Full `npm run ci` (20 test files, 62 tests, 0 lint errors, 0 emojis, 195 i18n keys x 8 languages, ~227 kB gzip) + browser verification (0 errors) |

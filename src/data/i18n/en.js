@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Winter Homestead',
   'region.ranch': 'Dusty Ranch',
   'region.alpine': 'Alpine Pasture',
+  'region.tropical': 'Tropical Plantation',
   'region.lavender': 'Lavender & Vineyard',
   'menu.stats': 'Stats',
   'stats.title': 'Stats & Achievements',

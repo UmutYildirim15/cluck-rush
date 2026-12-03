@@ -30,3 +30,11 @@ npm run test       # Run Vitest suite (including 100,000-sequence level fuzz tes
 npm run lint       # ESLint + Prettier check
 npm run build      # Production build (dist/)
 ```
+
+## V3 Additions
+- **Render Interpolation & Stabilization:** Fixed-timestep render interpolation (`lerp(prev, curr, alpha)`) eliminates 120/144 Hz judder, shadow texel snapping removes shadow shimmer, swept AABB prevents fast oncoming vehicle tunneling, and `ScreenRouter` enforces clean modal stacking and idempotent clicks.
+- **Redesigned Farm Livestock & Bestiary:** Individual articulated cows, horses, donkeys, and sheep with 4-beat gallop animation, gaps, and a lazy-loaded Bestiary viewer (`?debug=1&bestiary=1`).
+- **Live 3D Wardrobe Gear Try-On:** Every Wings, Magnet, Boots, and Sled skin renders immediately on the 3D character via `GearFactory` with a Full Loadout toggle and full in-run parity.
+- **Durable Persistence & Optional Online Services:** IndexedDB A/B slots + FNV-1a checksums + rolling snapshots + lifecycle flush (`docs/DEPLOY.md`), plus an optional Supabase adapter with anti-cheat validation and conflict-free cloud merge (`docs/BACKEND_SETUP.md`).
+- **7 Regions, 14 Procedural Tracks & 4 Easter Eggs:** Includes Tropical Plantation, `Cluck Disco`, and 4 toggleable Easter Eggs (`docs/EASTER_EGGS.md`, Silly Mode in Settings).
+- **Play on One Stable Origin:** Local saves are per-origin (`http://localhost:5173` pinned in `vite.config.js`). See `docs/DEPLOY.md` for production HTTPS hosting.

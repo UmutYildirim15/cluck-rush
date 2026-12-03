@@ -178,6 +178,7 @@ export default {
   'region.winter': "Hameau d'Hiver",
   'region.ranch': 'Ranch Poussiéreux',
   'region.alpine': 'Alpage Montagnard',
+  'region.tropical': 'Plantation Tropicale',
   'region.lavender': 'Lavande et Vignobles',
   'menu.stats': 'Stats',
   'stats.title': 'Stats et Succès',

@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Зимняя усадьба',
   'region.ranch': 'Пыльное ранчо',
   'region.alpine': 'Альпийский луг',
+  'region.tropical': 'Тропическая плантация',
   'region.lavender': 'Лаванда и виноградники',
   'menu.stats': 'Статистика',
   'stats.title': 'Статистика и достижения',

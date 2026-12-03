@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Kış Çiftliği',
   'region.ranch': 'Tozlu Çiftlik',
   'region.alpine': 'Alp Yaylası',
+  'region.tropical': 'Tropikal Plantasyon',
   'region.lavender': 'Lavanta ve Bağlar',
   'menu.stats': 'İstatistikler',
   'stats.title': 'İstatistikler ve Başarımlar',

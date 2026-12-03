@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Sítio de Inverno',
   'region.ranch': 'Rancho Poeirento',
   'region.alpine': 'Pasto Alpino',
+  'region.tropical': 'Plantacao Tropical',
   'region.lavender': 'Lavanda e Vinhedos',
   'menu.stats': 'Estatísticas',
   'stats.title': 'Estatísticas e Conquistas',

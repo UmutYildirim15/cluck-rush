@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Casale Invernale',
   'region.ranch': 'Ranch Polveroso',
   'region.alpine': 'Pascolo Alpino',
+  'region.tropical': 'Piantagione Tropicale',
   'region.lavender': 'Lavanda e Vigneti',
   'menu.stats': 'Statistiche',
   'stats.title': 'Statistiche e Obiettivi',

@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Hacienda Invernal',
   'region.ranch': 'Rancho Polvoriento',
   'region.alpine': 'Pradera Alpina',
+  'region.tropical': 'Plantacion Tropical',
   'region.lavender': 'Lavanda y Viñedos',
   'menu.stats': 'Estadísticas',
   'stats.title': 'Estadísticas y Logros',

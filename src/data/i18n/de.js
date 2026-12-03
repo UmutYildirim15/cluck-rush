@@ -177,6 +177,7 @@ export default {
   'region.winter': 'Wintergehöft',
   'region.ranch': 'Staubige Ranch',
   'region.alpine': 'Alpenweide',
+  'region.tropical': 'Tropische Plantage',
   'region.lavender': 'Lavendel & Weinberg',
   'menu.stats': 'Statistik',
   'stats.title': 'Statistiken & Erfolge',
