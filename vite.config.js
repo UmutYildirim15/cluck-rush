@@ -1,17 +1,14 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './',
   server: {
+    host: 'localhost',
     port: 5173,
-    strictPort: false,
+    strictPort: true,
   },
-  build: {
-    target: 'es2022',
-    sourcemap: false,
-  },
-  test: {
-    environment: 'node',
-    include: ['tests/**/*.test.js'],
+  preview: {
+    host: 'localhost',
+    port: 4173,
+    strictPort: true,
   },
 });
