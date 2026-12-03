@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/balance.js';
+import { DurableStore, validateEnvelope, wrapEnvelope } from './DurableStore.js';
 
 export const SAVE_KEY = 'cluck_rush_save_v1';
 export const CURRENT_SAVE_VERSION = 2;
@@ -239,28 +240,88 @@ export function migrateSave(raw) {
 export class Storage {
   constructor(key = SAVE_KEY) {
     this.key = key;
+    this.durable = new DurableStore();
+    this._rev = 0;
+    this.wasDataLost = false;
     this.data = this.load();
+    this.durable.checkDevOriginSafety();
+    this._bindLifecycleFlush();
+    this._hydrateFromIDB();
+  }
+
+  _bindLifecycleFlush() {
+    if (typeof window === 'undefined') return;
+    const flush = () => this.save();
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flush();
+    });
+  }
+
+  async _hydrateFromIDB() {
+    const idbEnv = await this.durable.readBestIDB();
+    if (idbEnv && (idbEnv.rev || 0) > this._rev) {
+      this._rev = idbEnv.rev;
+      this.data = migrateSave(idbEnv.data);
+      this.wasDataLost = false;
+    }
   }
 
   load() {
     try {
       if (typeof localStorage === 'undefined') return createDefaultSave();
       const text = localStorage.getItem(this.key);
-      if (!text) return createDefaultSave();
+      if (!text) {
+        // Loss detection: marker exists but primary store is empty -> try snapshot!
+        if (this.durable.hasProfileMarker()) {
+          const snap = this.durable.getLatestValidSnapshot();
+          if (snap) {
+            this._rev = snap.rev || 0;
+            return migrateSave(snap.data);
+          }
+          this.wasDataLost = true;
+        }
+        return createDefaultSave();
+      }
       const parsed = JSON.parse(text);
+      if (parsed && parsed.checksum && parsed.data) {
+        if (validateEnvelope(parsed)) {
+          this._rev = parsed.rev || 0;
+          return migrateSave(parsed.data);
+        }
+        // Corrupted primary -> fall back to latest valid rolling snapshot!
+        const snap = this.durable.getLatestValidSnapshot();
+        if (snap) {
+          this._rev = snap.rev || 0;
+          return migrateSave(snap.data);
+        }
+      }
       return migrateSave(parsed);
     } catch {
+      const snap = this.durable.getLatestValidSnapshot();
+      if (snap) return migrateSave(snap.data);
       return createDefaultSave();
     }
   }
 
   save() {
     try {
-      if (typeof localStorage === 'undefined') return;
-      localStorage.setItem(this.key, JSON.stringify(this.data));
+      this._rev += 1;
+      const env = wrapEnvelope(this.data, this._rev, this.durable.deviceId);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.key, JSON.stringify(env));
+      }
+      this.durable.markProfileExists();
+      this.durable.saveRollingSnapshot(env);
+      this.durable.writeIDB(env);
     } catch {
       // Ignore storage quota or private-mode errors
     }
+  }
+
+  async requestPersistentStorage() {
+    return this.durable.requestPersistentStorage();
   }
 
   exportJSON() {
