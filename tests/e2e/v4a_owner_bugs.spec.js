@@ -36,9 +36,12 @@ test.describe('V4-A Owner-Reported Bug Regressions', () => {
       g.runCtrl.finishGameOver();
     });
 
-    // Wait for Game Over summary
+    // Wait for Game Over summary, reset heartbeat right before spam so we measure Save Name spam itself
     await page.waitForSelector('.name-entry-box input');
     await page.fill('.name-entry-box input', 'OwnerTester');
+    await page.evaluate(() => {
+      window.__maxGapMs = 0;
+    });
 
     // Spam Save Name 40 times rapidly
     const saveBtn = page.locator('.name-entry-box button');

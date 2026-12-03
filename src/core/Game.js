@@ -40,6 +40,7 @@ import { ParticleSystem } from '../systems/Particles.js';
 import { CameraRig } from '../systems/CameraRig.js';
 import { OrbitInspector } from '../systems/OrbitInspector.js';
 import { EasterEggManager } from '../systems/EasterEggs.js';
+import { AutoplayBot } from '../systems/AutoplayBot.js';
 import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudget.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { DEFAULT_MENU_TOUR_INDEX } from '../data/tours.js';
@@ -71,6 +72,13 @@ export class Game {
     this.autoQuality = new AutoQualityController();
     this.audio = new AudioEngine();
     this.easterEggs = new EasterEggManager(this.bus);
+    this.bot = new AutoplayBot('perfect');
+    if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('bot') === '1'
+    ) {
+      this.bot.enabled = true;
+    }
     this.speedLines = new SpeedLinesOverlay();
     this.menuCtrl = new MenuController(this);
     this.runCtrl = new RunController(this);

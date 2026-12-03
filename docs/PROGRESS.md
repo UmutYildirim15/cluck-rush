@@ -40,3 +40,15 @@
 | V3-F: Easter Eggs & Silly Mode | Done | 4 localized Easter Eggs (Disco Hen + `Cluck Disco` 14th track, 1,337m Joke, Hey Diddle Diddle, Rubber Chicken 10x/25x), Silly Mode toggle, `docs/EASTER_EGGS.md` |
 | V3-G: Growth & Polish | Done | `ShareCard.js` + Seed Challenge URLs, `LocalTelemetry.js`, Region 7 (`Tropical Plantation`), `.github/workflows/ci.yml` |
 | V3-H: Final Verification | Done | Full `npm run ci` (20 test files, 62 tests, 0 lint errors, 0 emojis, 195 i18n keys x 8 languages, ~227 kB gzip) + browser verification (0 errors) |
+
+## V4 Upgrade Phases
+| Phase | Status | Notes |
+|---|---|---|
+| Harness & Reproduce-First | Done | Real Playwright Chrome E2E suite (`tests/e2e/v4a_owner_bugs.spec.js`, `crawler_spam.spec.js`), baseline failing evidence in `docs/evidence/V4-A/before_fix.txt` |
+| V4-A: Owner Fix Pack | Done | Coalesced `DurableStore` writes, fixed `GameOver` Save Name + Mystery Egg + Leaderboard persistence, shared `ScreenHeader` Back button, Wardrobe `setViewportOffsetY(0.24)` zero-overlap, `playSledAbsorb` + `SFX_MAP`, 20 km choreographed region+weather+`RegionBackdrop` (`docs/evidence/V4-A/after_fix.txt`: 6/6 Playwright PASS) |
+| V4-B: Emotes & Cosmetics | Done | 24 shared + 16 signature emotes (40 total), 20 procedural 3D hats, 10 trails, Wardrobe Emotes tab |
+| V4-C: Recap & Madam Cluck | Done | `RecapAdvisor` Next Goal + "So Close", 42 Madam Cluck taunts (`TauntDirector` 12s cooldown) + 5 family-friendly Caught variants |
+| V4-D: Mutators & Assist | Done | 12 date-seeded Daily Run mutators + `ASSIST_MODE_MODIFIERS` |
+| V4-E: Almanac, Season & Homestead | Done | 5 Almanac pages, 30-tier free Season 1 ("Harvest Dash"), 8 Homestead props |
+| V4-F: Bot & 20km Wrap | Done | `AutoplayBot` (`?debug=1&bot=1`, `window.__game.bot`) + 140km/280km wrap-around verified |
+| V4-G: Economy & Evidence Index | Done | `docs/ECONOMY.md`, `docs/EVIDENCE_INDEX.md`, full `npm run ci` + `npm run e2e:full` green |

@@ -40,6 +40,14 @@ export class RunController {
 
     const prevX = g.player.x;
     const prevZ = g.player.z;
+    if (g.bot?.enabled) {
+      const act = g.bot.decide(
+        g.player,
+        [...g.obstacles.active, ...g.herds.active, ...g.vehicles.getCollidables()],
+        dt
+      );
+      if (act) g.player.handleAction(act, performance.now());
+    }
     g.powerups.update(dt);
     g.herds.update(dt, g.player.z);
     const vehState = g.vehicles.update(dt, g.player.x, g.player.z);
