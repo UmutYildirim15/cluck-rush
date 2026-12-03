@@ -1,5 +1,6 @@
 import { SKINS } from '../data/skins.js';
 import { GEAR_SKINS } from '../data/gearSkins.js';
+import { ALL_EMOTES } from '../data/emotes.js';
 import { createIcon, setIconLabel } from './Icons.js';
 
 const TABS = [
@@ -8,6 +9,7 @@ const TABS = [
   { id: 'magnet', icon: 'magnet' },
   { id: 'boots', icon: 'boots' },
   { id: 'sled', icon: 'sled' },
+  { id: 'emotes', icon: 'star' },
 ];
 
 /**
@@ -115,13 +117,19 @@ export class WardrobeUI {
       const btn = document.createElement('button');
       btn.className = `tab-btn ${this._tab === t.id ? 'active' : ''}`;
       const label =
-        t.id === 'characters' ? this.i18n.t('menu.chicks') : this.i18n.t(`powerup.${t.id}`);
+        t.id === 'characters'
+          ? this.i18n.t('menu.chicks')
+          : t.id === 'emotes'
+            ? 'Emotes'
+            : this.i18n.t(`powerup.${t.id}`);
       setIconLabel(btn, t.icon, label);
       btn.addEventListener('click', () => {
         this._tab = t.id;
         this._fullLoadout = false;
         this._previewGearId =
-          t.id === 'characters' ? null : saveData.gear.equipped[t.id] || GEAR_SKINS[t.id][0].id;
+          t.id === 'characters' || t.id === 'emotes'
+            ? null
+            : saveData.gear.equipped[t.id] || GEAR_SKINS[t.id][0].id;
         this._sync3DPreview(saveData);
         this._render(saveData);
       });
@@ -131,6 +139,8 @@ export class WardrobeUI {
 
     if (this._tab === 'characters') {
       this._renderCharactersTab(tray, saveData);
+    } else if (this._tab === 'emotes') {
+      this._renderEmotesTab(tray);
     } else {
       this._renderGearTab(tray, saveData, this._tab);
     }
@@ -205,6 +215,21 @@ export class WardrobeUI {
     }
 
     tray.append(info, pills, actionBtn);
+  }
+
+  _renderEmotesTab(tray) {
+    const pills = document.createElement('div');
+    pills.className = 'chick-pills wardrobe-scroll';
+    for (const em of ALL_EMOTES) {
+      const pill = document.createElement('button');
+      pill.className = 'chick-pill';
+      setIconLabel(pill, em.icon || 'star', em.name);
+      pill.addEventListener('click', () => {
+        if (this.cb.onPreviewEmote) this.cb.onPreviewEmote(em.id);
+      });
+      pills.appendChild(pill);
+    }
+    tray.appendChild(pills);
   }
 
   _renderGearTab(tray, saveData, slot) {

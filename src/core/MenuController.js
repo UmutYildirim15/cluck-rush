@@ -122,6 +122,10 @@ export class MenuController {
 
     this.chickSelect = new WardrobeUI(g.uiRoot, g.i18n, {
       onPreviewCharacter: (skinId) => g.chick.setSkin(skinId),
+      onPreviewEmote: (emoteId) => {
+        g.chick.playEmote(emoteId);
+        g.audio.playJump(false);
+      },
       onSelectCharacter: (skinId) => {
         g.storage.data.skins.selected = skinId;
         g.chick.setSkin(skinId);

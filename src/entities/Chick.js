@@ -3,6 +3,8 @@ import { getSkinById } from '../data/skins.js';
 import { createBlobShadow, getCachedGeometry, getToonMaterial } from '../utils/geometry.js';
 import { damp } from '../utils/math.js';
 import { animateGearVisual, createGearVisual } from './GearFactory.js';
+import { getEmoteById } from '../data/emotes.js';
+import { createHatVisual } from '../data/cosmetics.js';
 
 /**
  * Procedural low-poly Baby Chick hero with 5 skins and full procedural animations:
@@ -38,7 +40,10 @@ export class Chick {
     this._neonWingMat = null;
     this._gearMount = new THREE.Group();
     this._gearVisuals = { wings: null, magnet: null, boots: null, sled: null };
+    this._hatVisual = null;
     this._previewGearPose = null;
+    this._activeEmote = null;
+    this._emoteCooldown = 0;
   }
 
   init() {
@@ -65,6 +70,23 @@ export class Chick {
       this.setGearSlot(slot, null);
     }
     this._previewGearPose = null;
+  }
+
+  setHat(hatId) {
+    if (this._hatVisual) {
+      this._gearMount.remove(this._hatVisual);
+      this._hatVisual = null;
+    }
+    if (hatId && hatId !== 'none') {
+      this._hatVisual = createHatVisual(hatId);
+      this._gearMount.add(this._hatVisual);
+    }
+  }
+
+  playEmote(emoteId) {
+    const emote = getEmoteById(emoteId);
+    this._activeEmote = emote;
+    this._emoteTimer = emote.duration || 1.2;
   }
 
   setPreviewGearPose(slot) {
