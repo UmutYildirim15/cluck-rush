@@ -11,6 +11,10 @@ import { AutoQualityController, resolveQualityTier } from '../data/quality.js';
 import { i18n, SUPPORTED_LANGUAGES } from './I18n.js';
 import { World } from '../world/World.js';
 import { Spawner } from '../world/Spawner.js';
+import { RegionManager } from '../world/RegionManager.js';
+import { WeatherFX } from '../world/WeatherFX.js';
+import { GatewayArch } from '../world/GatewayArch.js';
+import { REGIONS } from '../data/regions.js';
 import { Chick } from '../entities/Chick.js';
 import { GiantHen } from '../entities/GiantHen.js';
 import { Rooster } from '../entities/Rooster.js';
@@ -88,6 +92,10 @@ export class Game {
     this.camera = null;
     this.world = null;
     this.spawner = null;
+    this.regionManager = null;
+    this.weatherFX = null;
+    this.gatewayArch = null;
+    this._lastRegionState = null;
     this.chick = null;
     this.giantHen = null;
     this.rooster = null;
@@ -181,6 +189,12 @@ export class Game {
 
     this.world = new World(this.scene, this.bus);
     this.world.init(this.renderer);
+
+    this.regionManager = new RegionManager(this.bus);
+    this.weatherFX = new WeatherFX(this.scene);
+    this.weatherFX.init();
+    this.gatewayArch = new GatewayArch(this.scene);
+    this.gatewayArch.init();
 
     this.player = new PlayerController(this.bus);
     this.chase = new ChaseSystem();
@@ -308,6 +322,17 @@ export class Game {
 
     this.mainMenu = new MainMenu(this.uiRoot, this.i18n, {
       onPlay: () => this.startRun(),
+      onCycleRegion: () => {
+        const regData = this.storage.data.regions || { discovered: ['meadow'], selected: 'meadow' };
+        this.storage.data.regions = regData;
+        const idx = Math.max(0, regData.discovered.indexOf(regData.selected));
+        regData.selected = regData.discovered[(idx + 1) % regData.discovered.length];
+        this.storage.save();
+        this.regionManager.reset(regData.selected);
+        this._lastRegionState = this.regionManager.update(0, 0);
+        this.world.applyRegionTheme(this._lastRegionState, 0);
+        this.mainMenu.show(this.storage.data);
+      },
       onChicks: () => {
         this.mainMenu.hide();
         this.chickSelect.show(this.storage.data);
@@ -616,6 +641,21 @@ export class Game {
 
     this.bus.on('vehicle:horn', () => this.audio.playVehicleHorn());
 
+    this.bus.on('region:enter', ({ region }) => {
+      this.audio.playRankUp();
+      this.hud.showToast(this.i18n.t(region.nameKey), true);
+      if (!this.storage.data.regions) {
+        this.storage.data.regions = { discovered: ['meadow'], selected: 'meadow' };
+      }
+      if (!this.storage.data.regions.discovered.includes(region.id)) {
+        this.storage.data.regions.discovered.push(region.id);
+      }
+      if (region.id === 'winter' && !this.storage.data.skins.owned.includes('frost')) {
+        this.storage.data.skins.owned.push('frost');
+      }
+      this.storage.save();
+    });
+
     this.bus.on('powerup:start', ({ id }) => {
       this.audio.playPowerupStart();
       this.hud.showToast(this.i18n.t(`powerup.${id}`), true);
@@ -654,6 +694,7 @@ export class Game {
       this.mysteryEggPickups.shiftZ(deltaZ);
       this.letterPickups.shiftZ(deltaZ);
       this.particles.shiftZ(deltaZ);
+      this.gatewayArch.shiftZ(deltaZ);
       this.spawner.shiftZ(deltaZ);
     });
   }
@@ -681,6 +722,10 @@ export class Game {
     this.mysteryEggPickups.reset();
     this.letterPickups.reset();
     this.world.reset();
+    this.gatewayArch.reset();
+    this.regionManager.reset(this.storage.data.regions?.selected || 'meadow');
+    this._lastRegionState = this.regionManager.update(0, 0);
+    this.world.applyRegionTheme(this._lastRegionState, 0);
     this.world.environment.autoCycle = false;
     this.world.environment.setTourImmediate(DEFAULT_MENU_TOUR_INDEX); // Sunset Harvest
     this.chick.setSkin(this.storage.data.skins.selected);
@@ -732,6 +777,10 @@ export class Game {
     this.mysteryEggPickups.reset();
     this.letterPickups.reset();
     this.world.reset();
+    this.gatewayArch.reset();
+    this.regionManager.reset(this.storage.data.regions?.selected || 'meadow');
+    this._lastRegionState = this.regionManager.update(0, 0);
+    this.world.applyRegionTheme(this._lastRegionState, 0);
     this.world.environment.setTourImmediate(0); // Start run at Sunrise Farm
     this.world.environment.autoCycle = true;
 
@@ -873,8 +922,44 @@ export class Game {
       this.vehicles.spawn('mud_puddle', this.player.lane, this.player.z - 22);
       this.vehicles.spawn('rolling_bale', 0, this.player.z - 34);
     });
-    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn);
+    const jumpBtn = document.createElement('button');
+    jumpBtn.textContent = 'Jump 19.9km';
+    jumpBtn.addEventListener('click', () => {
+      if (!this.state.is(GameState.RUNNING)) this.startRun();
+      this.regionManager.jumpToDistance(19920, this.player.distance);
+      this.gatewayArch.reset();
+    });
+    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn, jumpBtn);
     panel.appendChild(toggleRow);
+
+    const regRow = document.createElement('div');
+    regRow.className = 'debug-row';
+    const regLabel = document.createElement('span');
+    regLabel.textContent = 'Reg:';
+    regRow.appendChild(regLabel);
+    REGIONS.forEach((reg, idx) => {
+      const btn = document.createElement('button');
+      btn.textContent = reg.id;
+      btn.addEventListener('click', () => {
+        this.regionManager.jumpToDistance(idx * BALANCE.REGION_LENGTH_M + 10, this.player.distance);
+        this.gatewayArch.reset();
+      });
+      regRow.appendChild(btn);
+    });
+    panel.appendChild(regRow);
+
+    const wxRow = document.createElement('div');
+    wxRow.className = 'debug-row';
+    const wxLabel = document.createElement('span');
+    wxLabel.textContent = 'Wx:';
+    wxRow.appendChild(wxLabel);
+    for (const wx of ['clear', 'rain', 'storm', 'snow', 'windy', 'dust']) {
+      const btn = document.createElement('button');
+      btn.textContent = wx;
+      btn.addEventListener('click', () => this.regionManager.setWeather(wx));
+      wxRow.appendChild(btn);
+    }
+    panel.appendChild(wxRow);
 
     const speedGraph = document.createElement('canvas');
     speedGraph.className = 'debug-speed-graph';
@@ -1139,7 +1224,20 @@ export class Game {
       const todayIso = new Date().toISOString().slice(0, 10);
       const targetWord = this.i18n.t('daily.word').toUpperCase();
       const nextLetter = this.missions.syncDailyLetters(todayIso, targetWord);
-      this.spawner.update(this.player.z, this.player.distance, this.player.speed, { nextLetter });
+      const rState = this.regionManager.update(dt, this.player.distance);
+      this._lastRegionState = rState;
+      if (rState.distToBoundary <= 75 && rState.distToBoundary > 5 && !this.gatewayArch.active) {
+        this.gatewayArch.spawnAt(
+          this.player.z - rState.distToBoundary,
+          rState.nextRegion.gatewayColor
+        );
+      }
+      this.gatewayArch.update(this.player.z);
+      this.weatherFX.update(dt, this.player.z, rState.weather, rState.weatherIntensity);
+      this.spawner.update(this.player.z, this.player.distance, this.player.speed, {
+        nextLetter,
+        regionId: rState.currentRegion.id,
+      });
       this._checkCollisions(prevX);
 
       const magnetOn = this.powerups.isActive('magnet');
@@ -1252,6 +1350,9 @@ export class Game {
     }
 
     this.world.update(dt, this.player.z);
+    if (this._lastRegionState) {
+      this.world.applyRegionTheme(this._lastRegionState, this.weatherFX.lightningFlash);
+    }
     this.chick.update(dt, this.player.getVisualState(isMenu, this.powerups.isWingsBlinking));
     this.haySled.update(dt, this.player, this.powerups.isActive('sled') && !isMenu);
     this.giantHen.update(dt, {
@@ -1330,7 +1431,10 @@ export class Game {
     }
     if (this._debugStatsEl) {
       const info = this.renderer.info.render;
-      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Spd: ${this.player.speed.toFixed(1)} u/s | HenH: ${this._henScreenPct}% | Dist: ${Math.floor(this.player.distance)}m`;
+      const regId = this._lastRegionState?.currentRegion?.id || 'meadow';
+      const wxId = this._lastRegionState?.weather?.id || 'clear';
+      const totalM = Math.floor(this._lastRegionState?.totalDist || this.player.distance);
+      this._debugStatsEl.textContent = `FPS: ${this.loop.fps} | Calls: ${info.calls} | Spd: ${this.player.speed.toFixed(1)} | HenH: ${this._henScreenPct}% | ${totalM}m | ${regId}/${wxId}`;
       this._drawSpeedGraph();
     }
   }
@@ -1394,6 +1498,8 @@ export class Game {
     if (this.rooster) this.rooster.dispose();
     if (this.giantHen) this.giantHen.dispose();
     if (this.chick) this.chick.dispose();
+    if (this.gatewayArch) this.gatewayArch.dispose();
+    if (this.weatherFX) this.weatherFX.dispose();
     if (this.world) this.world.dispose();
     if (this._vignetteEl) this._vignetteEl.remove();
     if (this._fpsEl) this._fpsEl.remove();

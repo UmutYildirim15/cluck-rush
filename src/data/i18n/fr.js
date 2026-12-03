@@ -172,4 +172,10 @@ export default {
   'chicks.sprout.desc': 'Chevreau bondissant aux petites cornes intrépides.',
   'chicks.frost.desc': 'Poussin manchot qui glisse sur le ventre en roulade.',
   'chicks.ember.desc': 'Bébé dragon légendaire laissant une traînée de braises.',
+  'region.meadow': 'Ferme des Prés',
+  'region.autumn': "Moisson d'Automne",
+  'region.winter': "Hameau d'Hiver",
+  'region.ranch': 'Ranch Poussiéreux',
+  'region.alpine': 'Alpage Montagnard',
+  'region.lavender': 'Lavande et Vignobles',
 };

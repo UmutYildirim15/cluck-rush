@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Minik boynuzlarıyla korkusuzca sıçrayan enerjik oğlak.',
   'chicks.frost.desc': 'Göbeğinin üstünde kayarak yuvarlanan havalı penguen yavrusu.',
   'chicks.ember.desc': 'Kıvılcımlar saçan ve kuyruğunu sallayan efsanevi yavru ejderha.',
+  'region.meadow': 'Çayır Çiftliği',
+  'region.autumn': 'Sonbahar Hasadı',
+  'region.winter': 'Kış Çiftliği',
+  'region.ranch': 'Tozlu Çiftlik',
+  'region.alpine': 'Alp Yaylası',
+  'region.lavender': 'Lavanta ve Bağlar',
 };

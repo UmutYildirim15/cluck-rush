@@ -49,7 +49,17 @@ export class MainMenu {
     eggTxt.textContent = this.i18n.formatNumber(saveData.wallet.goldenEggs);
     eggPill.appendChild(eggTxt);
 
-    topBar.append(rankPill, bestPill, eggPill);
+    const discovered = saveData.regions?.discovered || ['meadow'];
+    const selectedRegion = saveData.regions?.selected || 'meadow';
+    const regBtn = document.createElement('button');
+    regBtn.className = 'hud-pill interactive';
+    regBtn.style.cursor = discovered.length > 1 ? 'pointer' : 'default';
+    setIconLabel(regBtn, 'sun', this.i18n.t(`region.${selectedRegion}`));
+    if (discovered.length > 1 && this.cb.onCycleRegion) {
+      regBtn.addEventListener('click', () => this.cb.onCycleRegion());
+    }
+
+    topBar.append(rankPill, bestPill, eggPill, regBtn);
 
     // Center title (leaves middle clear for free 3D character orbit inspection!)
     const hero = document.createElement('div');

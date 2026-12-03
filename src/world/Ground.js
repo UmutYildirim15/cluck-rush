@@ -4,6 +4,40 @@ import { COLORS } from '../utils/colors.js';
 import { getCachedGeometry, getToonMaterial } from '../utils/geometry.js';
 import { SeededRNG } from '../utils/rng.js';
 
+const _cGroundA = new THREE.Color();
+const _cGroundB = new THREE.Color();
+const _cRoadA = new THREE.Color();
+const _cRoadB = new THREE.Color();
+let _sharedRoadMat = null;
+let _sharedGrassEven = null;
+let _sharedGrassOdd = null;
+
+/**
+ * Smoothly blends road and grass material tints between two regions (zero allocations).
+ * @param {number} groundHexA
+ * @param {number} roadHexA
+ * @param {number} groundHexB
+ * @param {number} roadHexB
+ * @param {number} blend
+ */
+export function setGroundRegionTint(groundHexA, roadHexA, groundHexB, roadHexB, blend) {
+  if (_sharedRoadMat) {
+    _cRoadA.setHex(roadHexA);
+    _cRoadB.setHex(roadHexB);
+    _sharedRoadMat.color.copy(_cRoadA).lerp(_cRoadB, blend);
+  }
+  if (_sharedGrassEven) {
+    _cGroundA.setHex(groundHexA);
+    _cGroundB.setHex(groundHexB);
+    _sharedGrassEven.color.copy(_cGroundA).lerp(_cGroundB, blend);
+  }
+  if (_sharedGrassOdd) {
+    _cGroundA.setHex(groundHexA).multiplyScalar(0.94);
+    _cGroundB.setHex(groundHexB).multiplyScalar(0.94);
+    _sharedGrassOdd.color.copy(_cGroundA).lerp(_cGroundB, blend);
+  }
+}
+
 /**
  * Builds a single 40-unit reusable farm road chunk:
  * - Dirt road with subtle 3-lane wheel ruts
@@ -24,6 +58,7 @@ export function createGroundChunk(chunkIndex = 0) {
     metalness: 0.0,
     flatShading: false,
   });
+  _sharedRoadMat = roadMat;
   const road = new THREE.Mesh(roadGeo, roadMat);
   road.rotation.x = -Math.PI / 2;
   road.receiveShadow = true;
@@ -55,6 +90,8 @@ export function createGroundChunk(chunkIndex = 0) {
     metalness: 0.0,
     flatShading: false,
   });
+  if (chunkIndex % 2 === 0) _sharedGrassEven = grassMat;
+  else _sharedGrassOdd = grassMat;
   const leftGrass = new THREE.Mesh(grassGeo, grassMat);
   leftGrass.rotation.x = -Math.PI / 2;
   leftGrass.position.set(-(roadW / 2 + grassW / 2), -0.02, 0);

@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Capretto scattante con piccole corna coraggiose.',
   'chicks.frost.desc': 'Pulcino di pinguino che scivola sulla pancia in rotolata.',
   'chicks.ember.desc': 'Leggendario cucciolo di drago con coda guizzante e braci.',
+  'region.meadow': 'Fattoria del Prato',
+  'region.autumn': "Raccolto d'Autunno",
+  'region.winter': 'Casale Invernale',
+  'region.ranch': 'Ranch Polveroso',
+  'region.alpine': 'Pascolo Alpino',
+  'region.lavender': 'Lavanda e Vigneti',
 };

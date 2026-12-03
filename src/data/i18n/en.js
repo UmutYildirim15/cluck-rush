@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Springy little kid goat with tiny horns and fearless bounds.',
   'chicks.frost.desc': 'Cool penguin chick who pulls off a slick belly-slide roll.',
   'chicks.ember.desc': 'Legendary baby dragon hatchling with swishing tail and embers.',
+  'region.meadow': 'Meadow Farm',
+  'region.autumn': 'Autumn Harvest',
+  'region.winter': 'Winter Homestead',
+  'region.ranch': 'Dusty Ranch',
+  'region.alpine': 'Alpine Pasture',
+  'region.lavender': 'Lavender & Vineyard',
 };

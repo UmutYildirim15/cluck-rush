@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Прыгучий козлёнок с маленькими рожками.',
   'chicks.frost.desc': 'Стильный пингвинёнок, скользящий на животе при кувырке.',
   'chicks.ember.desc': 'Легендарный дракончик с виляющим хвостом и искрами.',
+  'region.meadow': 'Луговая ферма',
+  'region.autumn': 'Осенний урожай',
+  'region.winter': 'Зимняя усадьба',
+  'region.ranch': 'Пыльное ранчо',
+  'region.alpine': 'Альпийский луг',
+  'region.lavender': 'Лаванда и виноградники',
 };

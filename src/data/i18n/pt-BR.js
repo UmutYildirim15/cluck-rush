@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Cabritinho saltitante com chifrinhos destemidos.',
   'chicks.frost.desc': 'Filhote de pinguim que desliza de barriga ao rolar.',
   'chicks.ember.desc': 'Filhote de dragão lendário com cauda agitada e brasas.',
+  'region.meadow': 'Fazenda do Prado',
+  'region.autumn': 'Colheita de Outono',
+  'region.winter': 'Sítio de Inverno',
+  'region.ranch': 'Rancho Poeirento',
+  'region.alpine': 'Pasto Alpino',
+  'region.lavender': 'Lavanda e Vinhedos',
 };

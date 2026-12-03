@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Munteres Zicklein mit kleinen Hörnern und kühnen Sätzen.',
   'chicks.frost.desc': 'Cooles Pinguinküken mit rasanter Bauchrutsch-Rolle.',
   'chicks.ember.desc': 'Legendärer Babydrache mit wedelndem Schwanz und Glut.',
+  'region.meadow': 'Wiesenhof',
+  'region.autumn': 'Herbsternte',
+  'region.winter': 'Wintergehöft',
+  'region.ranch': 'Staubige Ranch',
+  'region.alpine': 'Alpenweide',
+  'region.lavender': 'Lavendel & Weinberg',
 };

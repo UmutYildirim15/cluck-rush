@@ -171,4 +171,10 @@ export default {
   'chicks.sprout.desc': 'Cabritillo ágil con pequeños cuernos y saltos valientes.',
   'chicks.frost.desc': 'Polluelo de pingüino que se desliza panza abajo al rodar.',
   'chicks.ember.desc': 'Legendario dragón bebé con cola agitada y chispas de fuego.',
+  'region.meadow': 'Granja de la Pradera',
+  'region.autumn': 'Cosecha de Otoño',
+  'region.winter': 'Hacienda Invernal',
+  'region.ranch': 'Rancho Polvoriento',
+  'region.alpine': 'Pradera Alpina',
+  'region.lavender': 'Lavanda y Viñedos',
 };

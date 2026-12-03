@@ -1,8 +1,13 @@
+import * as THREE from 'three';
 import { BALANCE } from '../data/balance.js';
 import { Sky } from './Sky.js';
 import { Environment } from './Environment.js';
 import { ChunkManager } from './ChunkManager.js';
 import { SceneryManager } from './Scenery.js';
+import { setGroundRegionTint } from './Ground.js';
+
+const _fogA = new THREE.Color();
+const _fogB = new THREE.Color();
 
 /**
  * Coordinates the endless farm world: sky, lighting/tours, road chunk streaming,
@@ -54,6 +59,34 @@ export class World {
     this.environment.update(dt, effectiveZ);
     this.scenery.update(dt, effectiveZ, this.environment.isNight);
     return shiftDelta;
+  }
+
+  /**
+   * Smoothly apply region palette & weather fog/lightning (zero allocations).
+   * @param {object} regionState
+   * @param {number} [lightningFlash=0]
+   */
+  applyRegionTheme(regionState, lightningFlash = 0) {
+    if (!regionState) return;
+    const { currentRegion, nextRegion, blend, weather, weatherIntensity } = regionState;
+    setGroundRegionTint(
+      currentRegion.groundTint,
+      currentRegion.roadTint,
+      nextRegion.groundTint,
+      nextRegion.roadTint,
+      blend
+    );
+    if (this.environment.fog) {
+      const fogScale = 1 - (1 - (weather?.fogScale || 1)) * (weatherIntensity || 0);
+      this.environment.fog.far = 180 * fogScale;
+      _fogA.setHex(currentRegion.fogTint);
+      _fogB.setHex(nextRegion.fogTint);
+      _fogA.lerp(_fogB, blend);
+      this.environment.fog.color.lerp(_fogA, 0.25);
+      if (lightningFlash > 0.05) {
+        this.environment.dirLight.intensity = 1.15 + lightningFlash * 2.2;
+      }
+    }
   }
 
   reset() {
