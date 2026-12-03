@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Mondschein-Stall',
   'settings.title': 'Einstellungen',
   'settings.master_volume': 'Gesamtlautstärke',
+  'settings.music_track': 'Musiktitel',
   'settings.music_volume': 'Musiklautstärke',
   'settings.sfx_volume': 'Effektlautstärke',
   'settings.quality': 'Grafikqualität',

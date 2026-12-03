@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Pollaio al Chiaro di Luna',
   'settings.title': 'Impostazioni',
   'settings.master_volume': 'Volume principale',
+  'settings.music_track': 'Traccia musicale',
   'settings.music_volume': 'Musica',
   'settings.sfx_volume': 'Effetti sonori',
   'settings.quality': 'Qualità grafica',

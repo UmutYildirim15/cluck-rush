@@ -1,4 +1,5 @@
 import { SUPPORTED_LANGUAGES } from '../core/I18n.js';
+import { TRACKS } from '../data/tracks.js';
 import { setIconLabel } from './Icons.js';
 
 /**
@@ -85,6 +86,21 @@ export class Settings {
     card.appendChild(
       this._sliderRow(this.i18n.t('settings.sfx_volume'), settings.sfxVolume, (v) =>
         this.cb.onChange({ sfxVolume: v })
+      )
+    );
+
+    // Music Track Selector (V2-G: Auto / Shuffle / Off / 13 Tracks)
+    card.appendChild(
+      this._selectRow(
+        this.i18n.t('settings.music_track'),
+        [
+          { value: 'auto', label: 'Auto' },
+          { value: 'shuffle', label: 'Shuffle' },
+          { value: 'off', label: this.i18n.t('settings.off') },
+          ...TRACKS.map((tr) => ({ value: tr.id, label: tr.title })),
+        ],
+        settings.musicTrack || 'auto',
+        (val) => this.cb.onChange({ musicTrack: val })
       )
     );
 

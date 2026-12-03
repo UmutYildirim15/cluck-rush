@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Mehtaplı Kümes',
   'settings.title': 'Ayarlar',
   'settings.master_volume': 'Ana Ses',
+  'settings.music_track': 'Müzik Parçası',
   'settings.music_volume': 'Müzik Sesi',
   'settings.sfx_volume': 'Efekt Sesi',
   'settings.quality': 'Grafik Kalitesi',

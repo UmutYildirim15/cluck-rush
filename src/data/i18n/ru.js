@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Лунный курятник',
   'settings.title': 'Настройки',
   'settings.master_volume': 'Общая громкость',
+  'settings.music_track': 'Музыкальный трек',
   'settings.music_volume': 'Музыка',
   'settings.sfx_volume': 'Звуковые эффекты',
   'settings.quality': 'Качество графики',

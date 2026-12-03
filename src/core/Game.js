@@ -543,6 +543,7 @@ export class Game {
     this.world.scenery.setQuality(tier.id);
     if (this.postFX) this.postFX.applyQuality(tier);
     this.audio.setVolumes(s);
+    this.audio.setMusicPreference(s.musicTrack || 'auto');
     if (this._fpsEl) {
       this._fpsEl.style.display = s.showFps || this.debugEnabled ? 'block' : 'none';
     }
@@ -642,7 +643,8 @@ export class Game {
     this.bus.on('vehicle:horn', () => this.audio.playVehicleHorn());
 
     this.bus.on('region:enter', ({ region }) => {
-      this.audio.playRankUp();
+      this.audio.playRegionFanfare();
+      this.audio.setRegion(region.id);
       this.hud.showToast(this.i18n.t(region.nameKey), true);
       if (!this.storage.data.regions) {
         this.storage.data.regions = { discovered: ['meadow'], selected: 'meadow' };
@@ -1320,13 +1322,15 @@ export class Game {
         (this.player.speed - BALANCE.SPEED_START) / (BALANCE.SPEED_MAX - BALANCE.SPEED_START)
       )
     );
+    this.audio.setRegion(this._lastRegionState?.currentRegion?.id || 'meadow');
     this.audio.setMode(
       this.state.is(GameState.RUNNING)
         ? 'run'
         : this.state.is(GameState.PAUSED)
           ? 'paused'
           : 'menu',
-      speedRatio
+      speedRatio,
+      this.combo ? this.combo.multiplier : 1
     );
     this.audio.update(dt);
     this.speedLines.update(

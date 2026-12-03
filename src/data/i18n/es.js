@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Gallinero bajo la Luna',
   'settings.title': 'Ajustes',
   'settings.master_volume': 'Volumen general',
+  'settings.music_track': 'Pista musical',
   'settings.music_volume': 'Música',
   'settings.sfx_volume': 'Efectos',
   'settings.quality': 'Calidad gráfica',

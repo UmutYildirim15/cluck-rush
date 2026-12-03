@@ -1,12 +1,11 @@
-/**
- * Procedural Web Audio API sound & music engine (zero external audio files).
- * - Unlocks cleanly on first user interaction
- * - Cheerful pentatonic banjo/pizzicato farm loop (calm in menu, energetic while running)
- * - Voice-limited procedural SFX for every gameplay event
- */
-const PENTATONIC_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
-const MELODY_PATTERN = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 5, 7, 5, 4, 2, 0];
+import { resolveActiveTrack } from '../data/tracks.js';
 
+/**
+ * Procedural Web Audio API sound & music engine (V2-G: 13 original tracks, adaptive layers, zero external files).
+ * - Unlocks cleanly on first user interaction
+ * - 13 region-aware procedural tracks with 4 adaptive intensity layers
+ * - Voice-limited procedural SFX & wind speed-perception audio bed
+ */
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -20,11 +19,15 @@ export class AudioEngine {
     this._unlocked = false;
 
     this._musicMode = 'menu'; // 'menu' | 'run' | 'paused'
+    this._musicPref = 'auto'; // 'auto' | 'shuffle' | 'off' | <trackId>
+    this._regionId = 'meadow';
+    this._shuffleIdx = 0;
+    this._comboMult = 1;
     this._musicStep = 0;
     this._musicAccum = 0;
     this._speedRatio = 0;
     this._activeVoices = 0;
-    this._maxVoices = 14;
+    this._maxVoices = 18;
 
     // V2 wind speed-perception audio bed
     this._windGain = null;
@@ -109,9 +112,18 @@ export class AudioEngine {
     this.sfxGain.gain.setTargetAtTime(this._sfxVol * 0.65, now, 0.03);
   }
 
-  setMode(mode, speedRatio = 0) {
+  setMusicPreference(pref) {
+    this._musicPref = pref || 'auto';
+  }
+
+  setRegion(regionId) {
+    this._regionId = regionId || 'meadow';
+  }
+
+  setMode(mode, speedRatio = 0, comboMult = 1) {
     this._musicMode = mode;
     this._speedRatio = Math.max(0, Math.min(1, speedRatio));
+    this._comboMult = comboMult;
     if (this.ctx && this._windGain && this._windFilter) {
       const now = this.ctx.currentTime;
       const targetVol = mode === 'run' ? (0.015 + this._speedRatio * 0.12) * this._sfxVol : 0.0001;
@@ -132,31 +144,82 @@ export class AudioEngine {
     this._tone(392, 'sawtooth', 0.28, 0.2, this.sfxGain, 360);
   }
 
+  playRegionFanfare() {
+    this._tone(392, 'triangle', 0.16, 0.28, this.sfxGain, 523.25);
+    this._tone(523.25, 'triangle', 0.22, 0.3, this.sfxGain, 659.25);
+    this._tone(784, 'sine', 0.32, 0.26, this.sfxGain, 1046.5);
+  }
+
+  playEggCrack(rarity = 'common') {
+    const mult =
+      rarity === 'legendary' ? 1.5 : rarity === 'epic' ? 1.3 : rarity === 'rare' ? 1.15 : 1;
+    this._tone(440 * mult, 'triangle', 0.14, 0.3, this.sfxGain, 660 * mult);
+    this._tone(660 * mult, 'sine', 0.24, 0.26, this.sfxGain, 990 * mult);
+  }
+
   update(dt) {
     if (!this._unlocked || !this.ctx || this.ctx.state !== 'running') return;
     if (this._musicMode === 'paused') return;
 
-    // Music tempo scales up to +12% with speed
-    const baseRunStep = 0.22;
-    const stepDur = this._musicMode === 'menu' ? 0.34 : baseRunStep / (1 + this._speedRatio * 0.12);
+    const track = resolveActiveTrack(
+      this._musicPref,
+      this._musicMode,
+      this._regionId,
+      this._shuffleIdx
+    );
+    if (!track) return;
+
+    // 16th-note / 8th-note step duration scaled up to +12% with run speed
+    const bpmScale = this._musicMode === 'run' ? 1 + this._speedRatio * 0.12 : 1;
+    const stepDur = 60 / (track.bpm * bpmScale * 2);
     this._musicAccum += dt;
     if (this._musicAccum >= stepDur) {
       this._musicAccum -= stepDur;
-      this._playMusicStep();
+      this._playMusicStep(track);
     }
   }
 
-  _playMusicStep() {
-    const idx = MELODY_PATTERN[this._musicStep % MELODY_PATTERN.length];
-    const freq = PENTATONIC_HZ[idx];
+  _playMusicStep(track) {
+    const step = this._musicStep % 16;
     this._musicStep += 1;
+    if (this._musicPref === 'shuffle' && this._musicStep % 128 === 0) {
+      this._shuffleIdx += 1;
+    }
 
-    // Plucked banjo/pizzicato note
-    this._tone(freq, 'triangle', 0.14, 0.22, this.musicGain, freq * 1.005);
+    // Layer 1: Lead melody
+    const mIdx = track.melody[step];
+    if (mIdx >= 0) {
+      const freq = track.scale[mIdx % track.scale.length];
+      this._tone(freq, track.wave, 0.15, 0.18, this.musicGain, freq * 1.004);
+    }
 
-    // Light bass pluck on beats 0, 4, 8, 12 during running
-    if (this._musicMode === 'run' && this._musicStep % 4 === 1) {
-      this._tone(freq * 0.5, 'sine', 0.18, 0.26, this.musicGain);
+    // Layer 2: Bass groove
+    const bIdx = track.bass[step];
+    if (bIdx >= 0 && (this._musicMode === 'run' || step % 4 === 0)) {
+      const bFreq = track.scale[bIdx % track.scale.length] * 0.5;
+      this._tone(bFreq, track.bassWave, 0.19, 0.22, this.musicGain);
+    }
+
+    // Layer 3: Adaptive Percussion (active when running & speed builds)
+    const pHit = track.perc[step];
+    if (this._musicMode === 'run' && pHit > 0 && this._speedRatio > 0.08) {
+      if (pHit === 1) {
+        this._tone(110, 'sine', 0.08, 0.24, this.musicGain, 45);
+      } else {
+        this._tone(1200, 'square', 0.03, 0.05, this.musicGain, 600);
+      }
+    }
+
+    // Layer 4: High-energy counter-harmony (high speed or combo >= 2x)
+    if (
+      this._musicMode === 'run' &&
+      mIdx >= 0 &&
+      (this._speedRatio > 0.45 || this._comboMult >= 2)
+    ) {
+      if (step % 2 === 0) {
+        const harm = track.scale[(mIdx + 2) % track.scale.length] * 2;
+        this._tone(harm, 'sine', 0.09, 0.07, this.musicGain);
+      }
     }
   }
 

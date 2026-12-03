@@ -132,6 +132,7 @@ export default {
   'tour.night': 'Poulailler sous la Lune',
   'settings.title': 'Paramètres',
   'settings.master_volume': 'Volume général',
+  'settings.music_track': 'Piste musicale',
   'settings.music_volume': 'Musique',
   'settings.sfx_volume': 'Effets sonores',
   'settings.quality': 'Qualité graphique',

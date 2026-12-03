@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Galinheiro sob a Lua',
   'settings.title': 'Ajustes',
   'settings.master_volume': 'Volume Geral',
+  'settings.music_track': 'Faixa musical',
   'settings.music_volume': 'Música',
   'settings.sfx_volume': 'Efeitos Sonoros',
   'settings.quality': 'Qualidade Gráfica',

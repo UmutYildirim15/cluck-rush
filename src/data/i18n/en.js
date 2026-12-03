@@ -131,6 +131,7 @@ export default {
   'tour.night': 'Moonlit Coop',
   'settings.title': 'Settings',
   'settings.master_volume': 'Master Volume',
+  'settings.music_track': 'Music Track',
   'settings.music_volume': 'Music Volume',
   'settings.sfx_volume': 'SFX Volume',
   'settings.quality': 'Graphics Quality',
