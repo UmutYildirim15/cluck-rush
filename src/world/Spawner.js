@@ -110,7 +110,14 @@ export class Spawner {
           this.m.ramps.spawn(lane, z, targetY);
         } else if (cell.kind === 'herd') {
           const frontZ = z + rowStep * 0.5;
-          this.m.herds.spawn(cell.species, lane, frontZ, cell.count, cell.moving);
+          this.m.herds.spawn(
+            cell.species,
+            lane,
+            frontZ,
+            cell.count,
+            cell.moving,
+            regionId || 'meadow'
+          );
           const span = herdRowSpan(cell.count);
           maxRowExtent = Math.max(maxRowExtent, r + span);
           if (!cell.moving && r > 0 && parseCell(rows[r - 1][lane]).kind === 'ramp') {

@@ -65,7 +65,12 @@ export class DebugPanel {
       g.regionManager.jumpToDistance(19920, g.player.distance);
       g.gatewayArch.reset();
     });
-    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn, jumpBtn);
+    const bestBtn = this._btn('Bestiary', () => {
+      import('../ui/BestiaryViewer.js').then(({ BestiaryViewer }) => {
+        new BestiaryViewer(this.debugRoot).show();
+      });
+    });
+    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn, jumpBtn, bestBtn);
     panel.appendChild(toggleRow);
 
     // V3-A Timing / Glitch Audit row: Time Scale, Freeze, Step, Hz simulator

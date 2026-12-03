@@ -209,6 +209,11 @@ export class Game {
           ed.show();
         });
       }
+      if (new URLSearchParams(window.location.search).get('bestiary') === '1') {
+        import('../ui/BestiaryViewer.js').then(({ BestiaryViewer }) => {
+          new BestiaryViewer(this.debugRoot).show();
+        });
+      }
     }
 
     window.addEventListener('resize', this._onResize);
