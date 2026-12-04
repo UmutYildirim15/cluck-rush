@@ -210,5 +210,12 @@ export default {
   'about.version': 'Versione',
   'about.credits': 'Creato con Three.js, Vite e grafica 3D e audio procedurali 100% originali.',
   'about.privacy':
-    'Privacy: I salvataggi restano sul dispositivo. La classifica online salva solo nome visualizzato e punteggio.',
+    'Privacy: I salvataggi restano sul dispositivo. La modalita online usa una sessione anonima e salva solo nome visualizzato, punteggi e salvataggio cloud. Puoi eliminarli in qualsiasi momento dalle Impostazioni.',
+  'leaderboard.online': 'Classifica Globale Live',
+  'leaderboard.offline': 'Classifica offline',
+  'settings.delete_online': 'Elimina i miei dati online',
+  'settings.delete_online_confirm':
+    'Eliminare tutti i tuoi punteggi online e il salvataggio cloud? I progressi locali restano sul dispositivo.',
+  'settings.delete_online_ok': 'Dati online eliminati.',
+  'settings.delete_online_err': 'Impossibile eliminare i dati online (offline).',
 };

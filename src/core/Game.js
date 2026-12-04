@@ -48,6 +48,7 @@ import { SkyObstacleManager } from '../entities/SkyObstacles.js';
 import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudget.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { DEFAULT_MENU_TOUR_INDEX } from '../data/tours.js';
+import { OnlineService } from '../services/OnlineService.js';
 
 /**
  * Slim Main Game Orchestrator (refactored in V3-A: delegates UI to MenuController,
@@ -85,6 +86,9 @@ export class Game {
       this.bot.enabled = true;
     }
     this.speedLines = new SpeedLinesOverlay();
+    this.online = new OnlineService();
+    this._activeRunSession = null;
+    this._runStartedAtMs = 0;
     this.menuCtrl = new MenuController(this);
     this.runCtrl = new RunController(this);
     this.debugPanel = null;
@@ -261,6 +265,21 @@ export class Game {
     );
     this.loop.start();
     if (typeof window !== 'undefined') window.__game = this;
+    if (this.online?.isEnabled) {
+      this.online
+        .ensureAuth()
+        .then((sess) => {
+          if (!sess) return null;
+          return this.online.syncCloudSave(this.storage.data);
+        })
+        .then((res) => {
+          if (res?.ok && res.merged) {
+            this.storage.data = res.merged;
+            this.storage.save();
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   _createOverlays() {
@@ -523,6 +542,16 @@ export class Game {
     this.menuCtrl.hud.setVisible(true);
     this.audio.setMusicPreference(this.storage.data.settings.musicTrack || 'auto');
     this.easterEggs.onRunStart();
+    this._runStartedAtMs = Date.now();
+    this._activeRunSession = null;
+    if (this.online?.isEnabled) {
+      this.online
+        .startRun()
+        .then((sess) => {
+          this._activeRunSession = sess;
+        })
+        .catch(() => {});
+    }
     if (!this.state.is(GameState.RUNNING)) this.state.transition(GameState.RUNNING);
   }
 

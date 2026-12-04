@@ -288,6 +288,25 @@ export class RunController {
     };
     g.menuCtrl._lastGameOverSummary = summaryPayload;
     g.menuCtrl.gameOverUI.showSummary(summaryPayload);
+
+    if (g.online?.isEnabled) {
+      const durationMs = Math.max(500, Date.now() - (g._runStartedAtMs || Date.now() - 1000));
+      const sessId = g._activeRunSession?.sessionId || null;
+      g._activeRunSession = null;
+      g.online
+        .submitScore(sessId, {
+          displayName: g.storage.data.profile.name || g.i18n.t('leaderboard.player_default'),
+          score: g.score.displayScore,
+          distance: g.score.distance,
+          feathers: g.score.feathersCollected,
+          bestCombo: g.combo.bestMultiplier,
+          characterId: g.storage.data.skins.selected,
+          region: g._lastRegionState?.currentRegion?.id || 'meadow',
+          durationMs,
+        })
+        .catch(() => {});
+      g.online.syncCloudSave(g.storage.data).catch(() => {});
+    }
   }
 
   _checkCollisions(prevX, prevZ) {

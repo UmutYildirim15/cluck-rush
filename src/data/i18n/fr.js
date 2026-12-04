@@ -212,5 +212,12 @@ export default {
   'about.credits':
     'Cree avec Three.js, Vite, et des graphismes 3D et sons proceduraux 100% originaux.',
   'about.privacy':
-    'Confidentialite: Les sauvegardes restent sur votre appareil. Le classement en ligne ne stocke que votre pseudo et votre score.',
+    'Confidentialite: Les sauvegardes restent sur votre appareil. Le mode en ligne utilise une session anonyme et stocke uniquement votre pseudo, vos scores et votre sauvegarde cloud. Vous pouvez tout effacer dans Parametres.',
+  'leaderboard.online': 'Classement Mondial en Direct',
+  'leaderboard.offline': 'Classement hors ligne',
+  'settings.delete_online': 'Supprimer mes donnees en ligne',
+  'settings.delete_online_confirm':
+    'Supprimer tous vos scores en ligne et votre sauvegarde cloud? Votre progression locale reste sur cet appareil.',
+  'settings.delete_online_ok': 'Donnees en ligne supprimees.',
+  'settings.delete_online_err': 'Impossible de supprimer les donnees en ligne (hors ligne).',
 };

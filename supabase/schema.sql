@@ -62,7 +62,15 @@ drop policy if exists "own_cloud_save_rw" on public.cloud_saves;
 create policy "own_cloud_save_rw" on public.cloud_saves
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- 4. Server-validated RPCs (start_run & submit_run)
+-- 4. Minimal table privileges (defense-in-depth alongside RLS)
+grant usage on schema public to anon, authenticated;
+grant select on public.scores to anon, authenticated;
+revoke insert, update, delete on public.scores from anon, authenticated;
+revoke all on public.run_sessions from anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update on public.cloud_saves to authenticated;
+
+-- 5. Server-validated RPCs (start_run, submit_run, delete_my_online_data)
 create or replace function public.start_run()
 returns jsonb
 language plpgsql
@@ -149,8 +157,29 @@ begin
 end;
 $$;
 
+create or replace function public.delete_my_online_data()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Authentication required';
+  end if;
+  delete from public.scores where user_id = uid;
+  delete from public.cloud_saves where user_id = uid;
+  delete from public.run_sessions where user_id = uid;
+  delete from public.profiles where id = uid;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 grant execute on function public.start_run() to authenticated;
 grant execute on function public.submit_run(uuid, text, integer, integer, integer, integer, text, text, integer) to authenticated;
+grant execute on function public.delete_my_online_data() to authenticated;
 
 -- 5. Realtime publication for live leaderboard updates
 do $$

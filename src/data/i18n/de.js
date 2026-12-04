@@ -210,5 +210,12 @@ export default {
   'about.version': 'Version',
   'about.credits': 'Erstellt mit Three.js, Vite sowie 100% prozeduraler 3D-Grafik und Web Audio.',
   'about.privacy':
-    'Datenschutz: Spielstaende bleiben lokal auf deinem Geraet. Die Online-Bestenliste speichert nur Anzeigename und Punktzahl.',
+    'Datenschutz: Spielstaende bleiben lokal auf deinem Geraet. Der Online-Modus nutzt eine anonyme Sitzung und speichert nur Anzeigename, Punktzahlen und Cloud-Stand. Du kannst sie jederzeit in den Einstellungen loeschen.',
+  'leaderboard.online': 'Globale Live-Bestenliste',
+  'leaderboard.offline': 'Offline-Bestenliste',
+  'settings.delete_online': 'Meine Online-Daten loeschen',
+  'settings.delete_online_confirm':
+    'Alle Online-Punktzahlen und deinen Cloud-Stand loeschen? Der lokale Fortschritt bleibt erhalten.',
+  'settings.delete_online_ok': 'Online-Daten geloescht.',
+  'settings.delete_online_err': 'Online-Daten konnten nicht geloescht werden (offline).',
 };

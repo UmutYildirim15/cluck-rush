@@ -17,6 +17,49 @@ export class LeaderboardUI {
     this.cb = callbacks;
     this.el = null;
     this._tab = 'all';
+    this._unsub = null;
+    this._entries = [];
+  }
+
+  _renderList(listWrap, entries) {
+    listWrap.replaceChildren();
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'gameover-cause';
+      empty.textContent = this.i18n.t('leaderboard.empty');
+      listWrap.appendChild(empty);
+      return;
+    }
+    entries.forEach((entry, idx) => {
+      const row = document.createElement('div');
+      row.className = `lb-row ${idx === 0 ? 'lb-first' : ''}`;
+
+      const rank = document.createElement('span');
+      rank.className = 'lb-rank';
+      if (idx === 0) {
+        rank.appendChild(createIcon('crown', 'cr-icon cr-icon-gold'));
+      } else {
+        rank.textContent = `#${idx + 1}`;
+      }
+
+      const charIcon = createIcon('chick', 'cr-icon cr-icon-sm');
+
+      const nameCol = document.createElement('div');
+      nameCol.className = 'lb-name-col';
+      const nameEl = document.createElement('strong');
+      nameEl.textContent =
+        entry.name || entry.displayName || this.i18n.t('leaderboard.player_default');
+      const metaEl = document.createElement('small');
+      metaEl.textContent = `${entry.date} · ${entry.distance} m`;
+      nameCol.append(nameEl, metaEl);
+
+      const scoreEl = document.createElement('strong');
+      scoreEl.className = 'lb-score';
+      scoreEl.textContent = this.i18n.formatNumber(entry.score);
+
+      row.append(rank, charIcon, nameCol, scoreEl);
+      listWrap.appendChild(row);
+    });
   }
 
   show(profileName = '') {
@@ -38,6 +81,11 @@ export class LeaderboardUI {
         },
       })
     );
+
+    const statusBadge = document.createElement('small');
+    statusBadge.className = 'lb-status-badge';
+    statusBadge.textContent = this.i18n.t('leaderboard.offline');
+    card.appendChild(statusBadge);
 
     // Editable profile name bar
     const profileBar = document.createElement('div');
@@ -88,48 +136,42 @@ export class LeaderboardUI {
     }
     card.appendChild(tabs);
 
-    // Entries list
+    // Entries list (instant local render, then live online upgrade + Realtime updates)
     const listWrap = document.createElement('div');
     listWrap.className = 'leaderboard-list';
-    const entries = this.cb.getEntries(this._tab);
+    this._entries = this.cb.getEntries(this._tab) || [];
+    this._renderList(listWrap, this._entries);
+    card.appendChild(listWrap);
 
-    if (!entries.length) {
-      const empty = document.createElement('p');
-      empty.className = 'gameover-cause';
-      empty.textContent = this.i18n.t('leaderboard.empty');
-      listWrap.appendChild(empty);
-    } else {
-      entries.forEach((entry, idx) => {
-        const row = document.createElement('div');
-        row.className = `lb-row ${idx === 0 ? 'lb-first' : ''}`;
+    if (this.cb.fetchOnlineEntries) {
+      const currentTab = this._tab;
+      this.cb
+        .fetchOnlineEntries(currentTab)
+        .then((res) => {
+          if (!this.el || this._tab !== currentTab) return;
+          if (res?.ok) {
+            statusBadge.textContent = this.i18n.t('leaderboard.online');
+            this._entries = res.entries;
+            this._renderList(listWrap, this._entries);
+          } else {
+            statusBadge.textContent = this.i18n.t('leaderboard.offline');
+          }
+        })
+        .catch(() => {
+          if (this.el) statusBadge.textContent = this.i18n.t('leaderboard.offline');
+        });
+    }
 
-        const rank = document.createElement('span');
-        rank.className = 'lb-rank';
-        if (idx === 0) {
-          rank.appendChild(createIcon('crown', 'cr-icon cr-icon-gold'));
-        } else {
-          rank.textContent = `#${idx + 1}`;
-        }
-
-        const charIcon = createIcon('chick', 'cr-icon cr-icon-sm');
-
-        const nameCol = document.createElement('div');
-        nameCol.className = 'lb-name-col';
-        const nameEl = document.createElement('strong');
-        nameEl.textContent = entry.name || this.i18n.t('leaderboard.player_default');
-        const metaEl = document.createElement('small');
-        metaEl.textContent = `${entry.date} · ${entry.distance} m`;
-        nameCol.append(nameEl, metaEl);
-
-        const scoreEl = document.createElement('strong');
-        scoreEl.className = 'lb-score';
-        scoreEl.textContent = this.i18n.formatNumber(entry.score);
-
-        row.append(rank, charIcon, nameCol, scoreEl);
-        listWrap.appendChild(row);
+    if (this.cb.subscribeOnline) {
+      this._unsub = this.cb.subscribeOnline((entry) => {
+        if (!this.el) return;
+        statusBadge.textContent = this.i18n.t('leaderboard.online');
+        const next = [entry, ...this._entries.filter((e) => e.id !== entry.id)];
+        next.sort((a, b) => b.score - a.score);
+        this._entries = next.slice(0, 25);
+        this._renderList(listWrap, this._entries);
       });
     }
-    card.appendChild(listWrap);
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-primary';
@@ -146,6 +188,10 @@ export class LeaderboardUI {
   }
 
   hide() {
+    if (this._unsub) {
+      this._unsub();
+      this._unsub = null;
+    }
     if (this.el) {
       this.el.remove();
       this.el = null;

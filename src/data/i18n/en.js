@@ -210,5 +210,12 @@ export default {
   'about.version': 'Version',
   'about.credits': 'Built with Three.js, Vite, and 100% original procedural 3D art and Web Audio.',
   'about.privacy':
-    'Privacy: Local saves stay on your device. Online leaderboards store only your chosen display name and score; clear site data or contact the creator to remove online records.',
+    'Privacy: Local saves stay on your device. Online mode uses an anonymous session ID and stores only your display name, run scores, and cloud save snapshot. Use "Delete my online data" in Settings anytime to erase all online records.',
+  'leaderboard.online': 'Live Global Leaderboard',
+  'leaderboard.offline': 'Offline leaderboard',
+  'settings.delete_online': 'Delete my online data',
+  'settings.delete_online_confirm':
+    'Delete all your online scores and cloud save? Local progress stays on this device.',
+  'settings.delete_online_ok': 'Online data deleted.',
+  'settings.delete_online_err': 'Could not delete online data (offline).',
 };

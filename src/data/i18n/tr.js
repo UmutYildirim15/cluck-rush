@@ -211,5 +211,12 @@ export default {
   'about.credits':
     'Three.js, Vite ve %100 özgün prosedürel 3D grafik ve Web Audio ile geliştirildi.',
   'about.privacy':
-    'Gizlilik: Yerel kayıtlar cihazınızda kalır. Çevrimiçi liderlik tablosu yalnızca seçtiğiniz görünen adı ve skoru saklar.',
+    'Gizlilik: Yerel kayıtlar cihazınızda kalır. Çevrimiçi mod anonim bir oturum kullanır; yalnızca görünen adınızı, skorlarınızı ve bulut kaydınızı saklar. Ayarlar içindeki "Çevrimiçi verilerimi sil" düğmesiyle tümünü silebilirsiniz.',
+  'leaderboard.online': 'Canlı Küresel Liderlik Tablosu',
+  'leaderboard.offline': 'Çevrimdışı liderlik tablosu',
+  'settings.delete_online': 'Çevrimiçi verilerimi sil',
+  'settings.delete_online_confirm':
+    'Tüm çevrimiçi skorlarınız ve bulut kaydınız silinsin mi? Yerel ilerlemeniz cihazda kalır.',
+  'settings.delete_online_ok': 'Çevrimiçi veriler silindi.',
+  'settings.delete_online_err': 'Çevrimiçi veriler silinemedi (çevrimdışı).',
 };

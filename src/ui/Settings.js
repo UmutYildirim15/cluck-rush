@@ -222,7 +222,21 @@ export class Settings {
       fileInput.click();
     });
 
-    backupBody.append(dlBtn, dlHint, upBtn, upHint, statusMsg);
+    const delOnlineBtn = document.createElement('button');
+    delOnlineBtn.className = 'btn btn-sm btn-danger';
+    delOnlineBtn.textContent = this.i18n.t('settings.delete_online');
+    delOnlineBtn.addEventListener('click', async () => {
+      if (!this.cb.onDeleteOnlineData) return;
+      if (!window.confirm(this.i18n.t('settings.delete_online_confirm'))) return;
+      delOnlineBtn.disabled = true;
+      const res = await this.cb.onDeleteOnlineData();
+      statusMsg.textContent = this.i18n.t(
+        res?.ok ? 'settings.delete_online_ok' : 'settings.delete_online_err'
+      );
+      delOnlineBtn.disabled = false;
+    });
+
+    backupBody.append(dlBtn, dlHint, upBtn, upHint, delOnlineBtn, statusMsg);
     details.appendChild(backupBody);
     card.appendChild(details);
 

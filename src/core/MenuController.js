@@ -262,6 +262,7 @@ export class MenuController {
         if (ok) g._applySettings(g.storage.data.settings);
         return ok;
       },
+      onDeleteOnlineData: () => g.online.deleteMyOnlineData(),
       onClose: () => {
         if (this._returnToPauseFromSettings && g.state.is(GameState.PAUSED)) {
           this.settingsUI.hide();
@@ -274,6 +275,10 @@ export class MenuController {
 
     this.leaderboardUI = new LeaderboardUI(g.uiRoot, g.i18n, {
       getEntries: (tab) => g.storage.getFilteredHighscores(tab),
+      fetchOnlineEntries: (tab) =>
+        g.online?.isEnabled ? g.online.fetchLeaderboard(tab, 25) : Promise.resolve({ ok: false }),
+      subscribeOnline: (onEntry) =>
+        g.online?.isEnabled ? g.online.subscribeLeaderboard(onEntry) : null,
       onSaveProfileName: (rawName) =>
         g.storage.setEntryPlayerName(null, rawName, g.i18n.t('leaderboard.player_default')),
       onClose: () => this.router.pop(),

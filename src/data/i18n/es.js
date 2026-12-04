@@ -210,5 +210,12 @@ export default {
   'about.version': 'Version',
   'about.credits': 'Creado con Three.js, Vite y arte 3D y audio procedural 100% original.',
   'about.privacy':
-    'Privacidad: Tu progreso se guarda en tu dispositivo. La tabla en linea solo guarda tu nombre visible y puntuacion.',
+    'Privacidad: Tu progreso se guarda en tu dispositivo. El modo en linea usa una sesion anonima y guarda solo tu nombre visible, puntuaciones y copia en la nube. Puedes borrar todo desde Ajustes.',
+  'leaderboard.online': 'Tabla Global en Vivo',
+  'leaderboard.offline': 'Tabla sin conexion',
+  'settings.delete_online': 'Borrar mis datos en linea',
+  'settings.delete_online_confirm':
+    'Borrar todas tus puntuaciones en linea y copia en la nube? El progreso local permanece en este dispositivo.',
+  'settings.delete_online_ok': 'Datos en linea borrados.',
+  'settings.delete_online_err': 'No se pudieron borrar los datos en linea (sin conexion).',
 };

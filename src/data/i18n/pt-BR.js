@@ -210,5 +210,12 @@ export default {
   'about.version': 'Versao',
   'about.credits': 'Feito com Three.js, Vite e arte 3D e audio procedural 100% originais.',
   'about.privacy':
-    'Privacidade: Seu progresso fica no seu dispositivo. O placar online guarda apenas seu nome exibido e pontuacao.',
+    'Privacidade: Seu progresso fica no dispositivo. O modo online usa uma sessao anonima e guarda apenas seu nome exibido, pontuacoes e backup na nuvem. Voce pode apagar tudo em Configuracoes.',
+  'leaderboard.online': 'Placar Global ao Vivo',
+  'leaderboard.offline': 'Placar offline',
+  'settings.delete_online': 'Excluir meus dados online',
+  'settings.delete_online_confirm':
+    'Excluir todas as suas pontuacoes online e backup na nuvem? O progresso local permanece neste dispositivo.',
+  'settings.delete_online_ok': 'Dados online excluidos.',
+  'settings.delete_online_err': 'Nao foi possivel excluir os dados online (offline).',
 };
