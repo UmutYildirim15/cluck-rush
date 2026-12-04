@@ -147,7 +147,11 @@ export class CameraRig {
       1
     );
 
-    const extraY = target.isFlying ? 4.6 : target.groundY * 0.72 + speedRatio * 0.25;
+    const extraY = target.isFlying
+      ? 4.6
+      : target.inTunnel
+        ? -1.45
+        : target.groundY * 0.72 + speedRatio * 0.25;
     const extraZ = target.isFlying ? 3.2 : target.isCaught ? -2.6 : speedRatio * 0.85;
 
     const desiredX = target.x * BALANCE.CAMERA_X_FOLLOW;

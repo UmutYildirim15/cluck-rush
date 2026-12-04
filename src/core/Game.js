@@ -17,6 +17,8 @@ import { Spawner } from '../world/Spawner.js';
 import { RegionManager } from '../world/RegionManager.js';
 import { WeatherFX } from '../world/WeatherFX.js';
 import { GatewayArch } from '../world/GatewayArch.js';
+import { TunnelSystem } from '../world/TunnelSystem.js';
+import { SplitSpineManager } from '../world/SplitSpine.js';
 import { Chick } from '../entities/Chick.js';
 import { GiantHen } from '../entities/GiantHen.js';
 import { Rooster } from '../entities/Rooster.js';
@@ -138,6 +140,10 @@ export class Game {
     this.weatherFX.init();
     this.gatewayArch = new GatewayArch(this.scene);
     this.gatewayArch.init();
+    this.tunnels = new TunnelSystem(this.scene);
+    this.tunnels.init();
+    this.splitSpine = new SplitSpineManager(this.scene);
+    this.splitSpine.init();
 
     this.player = new PlayerController(this.bus);
     this.chase = new ChaseSystem();
@@ -447,6 +453,8 @@ export class Game {
       this.letterPickups.shiftZ(deltaZ);
       this.particles.shiftZ(deltaZ);
       this.gatewayArch.shiftZ(deltaZ);
+      this.tunnels.shiftZ(deltaZ);
+      this.splitSpine.shiftZ(deltaZ);
       this.flightDirector.shiftZ(deltaZ);
       this.skyObstacles.shiftZ(deltaZ);
       this.spawner.shiftZ(deltaZ);
@@ -468,6 +476,8 @@ export class Game {
     this.letterPickups.reset();
     this.world.reset();
     this.gatewayArch.reset();
+    this.tunnels.reset();
+    this.splitSpine.reset();
     this.regionManager.reset(this.storage.data.regions?.selected || 'meadow');
     this._lastRegionState = this.regionManager.update(0, 0);
     this.world.applyRegionTheme(this._lastRegionState, 0);
@@ -695,6 +705,7 @@ export class Game {
       speed: this.player.speed,
       tiltZ: this.player.tiltZ,
       isFlying: this.player.isFlying,
+      inTunnel: this.tunnels.isInside(this.player.z),
       isCaught: this.player.isCaught,
     });
   }

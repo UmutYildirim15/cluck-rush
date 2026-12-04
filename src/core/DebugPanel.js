@@ -70,7 +70,26 @@ export class DebugPanel {
         new BestiaryViewer(this.debugRoot).show();
       });
     });
-    toggleRow.append(hbBtn, godBtn, stumbleBtn, eggBtn, mEggBtn, vehBtn, jumpBtn, bestBtn);
+    const tunBtn = this._btn('Tunnel', () => {
+      if (!g.state.is(GameState.RUNNING)) g.startRun();
+      if (!g.player.isFlying) g.tunnels.spawn('barn_tunnel', g.player.z - 22, 95);
+    });
+    const spineBtn = this._btn('Spine', () => {
+      if (!g.state.is(GameState.RUNNING)) g.startRun();
+      g.splitSpine.spawn(g.player.z - 22, g.player.speed, 180);
+    });
+    toggleRow.append(
+      hbBtn,
+      godBtn,
+      stumbleBtn,
+      eggBtn,
+      mEggBtn,
+      vehBtn,
+      jumpBtn,
+      bestBtn,
+      tunBtn,
+      spineBtn
+    );
     panel.appendChild(toggleRow);
 
     // V3-A Timing / Glitch Audit row: Time Scale, Freeze, Step, Hz simulator

@@ -65,7 +65,14 @@ export class RunController {
       g.gatewayArch.spawnAt(g.player.z - rState.distToBoundary, rState.nextRegion.gatewayColor);
     }
     g.gatewayArch.update(g.player.z);
-    g.weatherFX.update(dt, g.player.z, rState.weather, rState.weatherIntensity);
+    g.tunnels.update(g.player.z);
+    g.splitSpine.update(g.player.z);
+    const inTunnel = g.tunnels.isInside(g.player.z);
+    g.weatherFX.update(dt, g.player.z, rState.weather, inTunnel ? 0 : rState.weatherIntensity);
+    if (!g.player.isFlying && g.splitSpine.checkBump(g.player.x, g.player.z)) {
+      g.player.bounceBackLane();
+      this.applyStumble('split_spine');
+    }
     g.easterEggs.updateRun(g.player.distance, g.world.environment.isNight);
 
     // V5-B1 & B2: Dynamic Wing Boost trail & non-lethal sky obstacles
