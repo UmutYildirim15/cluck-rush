@@ -67,6 +67,29 @@ export class RunController {
     g.gatewayArch.update(g.player.z);
     g.weatherFX.update(dt, g.player.z, rState.weather, rState.weatherIntensity);
     g.easterEggs.updateRun(g.player.distance, g.world.environment.isNight);
+
+    // V5-B1 & B2: Dynamic Wing Boost trail & non-lethal sky obstacles
+    if (g.player.isFlying) {
+      g.flightDirector.update(
+        dt,
+        {
+          playerZ: g.player.z,
+          speed: g.player.speed,
+          remainingSec: g.powerups.getRemaining('wings'),
+        },
+        {
+          spawnFeatherLine: (lane, z, count, y, stepZ, colored) =>
+            g.feathers.spawnLine(lane, z, count, y, stepZ, colored),
+          spawnGoldenEgg: (lane, y, z) => g.goldenEggPickups.spawn(lane, z, y),
+          spawnSkyObstacle: (kind, lane, y, z) => g.skyObstacles.spawn(kind, lane, y, z),
+        }
+      );
+      g.skyObstacles.update(dt, g.player, () => {
+        g.combo.breakCombo();
+        g.audio.playStumble();
+        g.cameraRig.shake(0.18, 0.16);
+      });
+    }
     g.spawner.update(g.player.z, g.player.distance, g.player.speed, {
       nextLetter,
       regionId: rState.currentRegion.id,

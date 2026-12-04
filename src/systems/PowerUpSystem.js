@@ -58,6 +58,24 @@ export class PowerUpSystem {
   }
 
   /**
+   * V5-B3: Activate a Twin Pickup (e.g. ['wings', 'magnet']) without cancelling other active power-ups.
+   * @param {string[]} ids
+   */
+  activateTwin(ids = ['wings', 'magnet']) {
+    for (const id of ids) {
+      this.activate(id);
+    }
+  }
+
+  getRemaining(id) {
+    return this._active.get(id)?.remaining || 0;
+  }
+
+  shouldForceTwinPickup(runsWithoutOverlap = 0) {
+    return runsWithoutOverlap >= BALANCE.TWIN_PITY_RUNS;
+  }
+
+  /**
    * @param {string} id
    * @returns {boolean}
    */
@@ -88,7 +106,10 @@ export class PowerUpSystem {
    * @param {number} dt
    */
   update(dt) {
+    const flying = this._active.has('wings');
     for (const [id, entry] of this._active.entries()) {
+      // V5-B3 Compatibility Matrix: Wing Boost temporarily suspends Sled & Boots without consuming them
+      if (flying && (id === 'sled' || id === 'boots')) continue;
       entry.remaining -= dt;
       if (entry.remaining <= 0) {
         this._active.delete(id);

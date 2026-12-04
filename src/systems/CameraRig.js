@@ -147,19 +147,19 @@ export class CameraRig {
       1
     );
 
-    const extraY = target.isFlying ? 3.2 : target.groundY * 0.72 + speedRatio * 0.25;
-    const extraZ = target.isFlying ? 2.2 : target.isCaught ? -2.6 : speedRatio * 0.85;
+    const extraY = target.isFlying ? 4.6 : target.groundY * 0.72 + speedRatio * 0.25;
+    const extraZ = target.isFlying ? 3.2 : target.isCaught ? -2.6 : speedRatio * 0.85;
 
     const desiredX = target.x * BALANCE.CAMERA_X_FOLLOW;
     const desiredY = BALANCE.CAMERA_BASE_Y + extraY;
     const desiredZ = target.z + BALANCE.CAMERA_BASE_Z + extraZ;
 
     this._pos.x = damp(this._pos.x, desiredX, 10, dt);
-    this._pos.y = damp(this._pos.y, desiredY, 7, dt);
+    this._pos.y = damp(this._pos.y, desiredY, target.isFlying ? 5.2 : 7, dt);
     this._pos.z = desiredZ;
 
     const lookY =
-      BALANCE.CAMERA_LOOK_Y + (target.isFlying ? target.y - 1.2 : target.groundY * 0.65);
+      BALANCE.CAMERA_LOOK_Y + (target.isFlying ? target.y - 2.2 : target.groundY * 0.65);
     this._lookAt.x = damp(this._lookAt.x, target.x * 0.25, 10, dt);
     this._lookAt.y = damp(this._lookAt.y, lookY, 8, dt);
     this._lookAt.z = target.z + (target.isCaught ? -1.5 : BALANCE.CAMERA_LOOK_Z);

@@ -114,8 +114,14 @@ export const BALANCE = {
   // Power-ups (base durations in seconds; +1s per upgrade level 1..5)
   POWERUP_MAX_LEVEL: 5,
   POWERUP_LEVEL_BONUS_SEC: 1,
-  POWERUP_SPAWN_MIN_DIST: 350,
-  POWERUP_SPAWN_MAX_DIST: 500,
+  POWERUP_SPAWN_MIN_DIST: 290,
+  POWERUP_SPAWN_MAX_DIST: 430,
+  FLIGHT_MAX_GOLDEN_EGGS: 3,
+  FLIGHT_TRAIL_STOP_SEC: 1.2,
+  SKY_OBSTACLE_INTERVAL_SEC: 3.0,
+  TWIN_PICKUP_CHANCE: 0.08,
+  TWIN_PITY_RUNS: 3,
+  TWIN_PITY_MIN_DIST: 800,
   POWERUPS: {
     wings: { baseDuration: 6, flyY: 7.5, speedMult: 1.2, blinkWindow: 1.5 },
     magnet: { baseDuration: 8, radius: 6.0, pullSpeed: 28 },

@@ -41,6 +41,8 @@ import { CameraRig } from '../systems/CameraRig.js';
 import { OrbitInspector } from '../systems/OrbitInspector.js';
 import { EasterEggManager } from '../systems/EasterEggs.js';
 import { AutoplayBot } from '../systems/AutoplayBot.js';
+import { FlightDirector } from '../systems/FlightDirector.js';
+import { SkyObstacleManager } from '../entities/SkyObstacles.js';
 import { evaluateHenScreenBudget, projectScreenBox } from '../systems/ScreenBudget.js';
 import { SpeedLinesOverlay } from '../ui/SpeedLines.js';
 import { DEFAULT_MENU_TOUR_INDEX } from '../data/tours.js';
@@ -72,6 +74,7 @@ export class Game {
     this.autoQuality = new AutoQualityController();
     this.audio = new AudioEngine();
     this.easterEggs = new EasterEggManager(this.bus);
+    this.flightDirector = new FlightDirector();
     this.bot = new AutoplayBot('perfect');
     if (
       typeof window !== 'undefined' &&
@@ -177,6 +180,8 @@ export class Game {
     this.mysteryEggPickups.init();
     this.letterPickups = new LetterPickupManager(this.scene);
     this.letterPickups.init();
+    this.skyObstacles = new SkyObstacleManager(this.scene);
+    this.skyObstacles.init();
 
     this.spawner = new Spawner({
       obstacles: this.obstacles,
@@ -404,7 +409,7 @@ export class Game {
       if (id === 'wings') {
         this.missions.addProgress('use_wings', 1);
         this.player.isFlying = true;
-        this._spawnSkyFeathers();
+        this.flightDirector.start(this.player.z);
       } else if (id === 'boots') {
         this.player.hasBoots = true;
         this.chick.setBootsVisible(true);
@@ -418,6 +423,8 @@ export class Game {
       }
       if (id === 'wings') {
         this.player.isFlying = false;
+        this.flightDirector.stop();
+        this.skyObstacles.reset();
         this.clearSafeZone(this.player.z, BALANCE.POWERUP_LANDING_CLEAR);
       } else if (id === 'boots') {
         this.player.hasBoots = false;
@@ -440,6 +447,8 @@ export class Game {
       this.letterPickups.shiftZ(deltaZ);
       this.particles.shiftZ(deltaZ);
       this.gatewayArch.shiftZ(deltaZ);
+      this.flightDirector.shiftZ(deltaZ);
+      this.skyObstacles.shiftZ(deltaZ);
       this.spawner.shiftZ(deltaZ);
     });
   }

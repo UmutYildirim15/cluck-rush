@@ -155,6 +155,7 @@ export class DebugPanel {
     for (const id of ['wings', 'magnet', 'boots', 'doubleYolk', 'sled']) {
       puRow.appendChild(this._btn(id, () => g.powerups.activate(id)));
     }
+    puRow.appendChild(this._btn('twin', () => g.powerups.activateTwin(['wings', 'magnet'])));
     panel.appendChild(puRow);
 
     // Tours
