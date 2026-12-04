@@ -27,7 +27,7 @@ export default {
   'menu.settings': 'Настройки',
   'menu.leaderboard': 'Рекорды',
   'menu.best_score': 'Рекорд: {score}',
-  'menu.rank': 'Ранг {rank}: {name}',
+  'menu.rank': 'Уровень {rank}: {name}',
   'hud.score': 'Очки',
   'hud.best': 'Рекорд',
   'hud.combo': 'КОМБО ×{mult}',

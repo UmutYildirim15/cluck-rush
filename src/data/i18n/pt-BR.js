@@ -27,7 +27,7 @@ export default {
   'menu.settings': 'Ajustes',
   'menu.leaderboard': 'Placar',
   'menu.best_score': 'Melhor: {score}',
-  'menu.rank': 'Rank {rank}: {name}',
+  'menu.rank': 'Nível {rank}: {name}',
   'hud.score': 'Pontos',
   'hud.best': 'Melhor',
   'hud.combo': 'COMBO ×{mult}',

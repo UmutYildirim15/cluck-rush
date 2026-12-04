@@ -59,6 +59,10 @@ export function mergeCloudSaves(local, remote) {
       ...local.gear,
       unlocked: mergedGearUnlocked,
     },
+    emotes: {
+      ...local.emotes,
+      unlocked: union(local.emotes?.unlocked, remote.emotes?.unlocked),
+    },
     regions: {
       ...local.regions,
       discovered: union(local.regions?.discovered, remote.regions?.discovered),

@@ -6,9 +6,13 @@ import de from '../data/i18n/de.js';
 import ptBR from '../data/i18n/pt-BR.js';
 import it from '../data/i18n/it.js';
 import ru from '../data/i18n/ru.js';
+import zh from '../data/i18n/zh.js';
+import ja from '../data/i18n/ja.js';
+import hi from '../data/i18n/hi.js';
+import ar from '../data/i18n/ar.js';
 
 /**
- * All 8 launch languages (AGENT.md Section 12.3).
+ * All 12 supported languages.
  */
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English' },
@@ -19,6 +23,10 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'pt-BR', name: 'Português (Brasil)' },
   { code: 'it', name: 'Italiano' },
   { code: 'ru', name: 'Русский' },
+  { code: 'zh', name: '中文' },
+  { code: 'ja', name: '日本語' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'ar', name: 'العربية' },
 ];
 
 export const DEFAULT_CATALOGS = {
@@ -30,6 +38,10 @@ export const DEFAULT_CATALOGS = {
   'pt-BR': ptBR,
   it,
   ru,
+  zh,
+  ja,
+  hi,
+  ar,
 };
 
 export class I18n {
@@ -85,6 +97,7 @@ export class I18n {
     this._lang = this._catalogs[target] ? target : 'en';
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.lang = this._lang;
+      document.documentElement.dir = this._lang === 'ar' ? 'rtl' : 'ltr';
     }
     for (const fn of this._listeners) {
       fn(this._lang);

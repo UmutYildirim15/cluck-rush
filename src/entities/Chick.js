@@ -4,6 +4,7 @@ import { createBlobShadow, getCachedGeometry, getToonMaterial } from '../utils/g
 import { damp } from '../utils/math.js';
 import { animateGearVisual, createGearVisual } from './GearFactory.js';
 import { getEmoteById } from '../data/emotes.js';
+import { applyEmotePose } from './ChickEmoteAnim.js';
 import { createHatVisual } from '../data/cosmetics.js';
 
 /**
@@ -86,7 +87,8 @@ export class Chick {
   playEmote(emoteId) {
     const emote = getEmoteById(emoteId);
     this._activeEmote = emote;
-    this._emoteTimer = emote.duration || 1.2;
+    this._emoteDuration = emote.duration || 1.2;
+    this._emoteTimer = this._emoteDuration;
   }
 
   setPreviewGearPose(slot) {
@@ -519,20 +521,25 @@ export class Chick {
     if (state === 'idle') {
       if (this._emoteTimer > 0) {
         this._emoteTimer = Math.max(0, this._emoteTimer - dt);
-        const p = 1 - this._emoteTimer / 0.75;
-        this.bodyPivot.position.y = Math.sin(p * Math.PI) * 0.65;
-        this.bodyPivot.rotation.y = p * Math.PI * 2;
-        this._leftWing.rotation.z = -0.7 + Math.sin(p * Math.PI * 6) * 0.4;
-        this._rightWing.rotation.z = 0.7 - Math.sin(p * Math.PI * 6) * 0.4;
+        const dur = this._emoteDuration || 1.2;
+        const p = Math.min(1, Math.max(0, 1 - this._emoteTimer / dur));
+        applyEmotePose(this._activeEmote?.pose || 'wave', p, {
+          bodyPivot: this.bodyPivot,
+          headGroup: this._headGroup,
+          leftWing: this._leftWing,
+          rightWing: this._rightWing,
+          leftLeg: this._leftLeg,
+          rightLeg: this._rightLeg,
+        });
       } else {
         const bob = Math.sin(this._animTime * 3.2) * 0.05;
         this.bodyPivot.position.y = bob;
         this._headGroup.rotation.y = Math.sin(this._animTime * 1.4) * 0.22;
         this._leftWing.rotation.z = 0.25 + Math.sin(this._animTime * 3.2) * 0.08;
         this._rightWing.rotation.z = -0.25 - Math.sin(this._animTime * 3.2) * 0.08;
+        this._leftLeg.rotation.x = 0;
+        this._rightLeg.rotation.x = 0;
       }
-      this._leftLeg.rotation.x = 0;
-      this._rightLeg.rotation.x = 0;
     } else if (state === 'run') {
       const freq = 14 * speedRatio;
       const stride = Math.sin(this._animTime * freq);

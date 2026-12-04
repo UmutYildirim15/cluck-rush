@@ -2,6 +2,7 @@ import { BALANCE } from '../data/balance.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
 import { getGearSkin } from '../data/gearSkins.js';
 import { getSkinById } from '../data/skins.js';
+import { getEmoteById } from '../data/emotes.js';
 import { REGIONS } from '../data/regions.js';
 import { GameState } from './StateMachine.js';
 import { ScreenRouter } from '../ui/ScreenRouter.js';
@@ -138,6 +139,27 @@ export class MenuController {
         g.chick.playEmote(emoteId);
         g.audio.playJump(false);
       },
+      onSelectEmote: (emoteId) => {
+        if (!g.storage.data.emotes)
+          g.storage.data.emotes = { unlocked: ['wave'], selected: 'wave' };
+        g.storage.data.emotes.selected = emoteId;
+        g.storage.save();
+        g.bus.emit('loadout:changed', { slot: 'emote', id: emoteId });
+      },
+      onBuyEmote: (emoteId) =>
+        this.router.guardAction(`buy_emote_${emoteId}`, () => {
+          const em = getEmoteById(emoteId);
+          if (!g.storage.data.emotes)
+            g.storage.data.emotes = { unlocked: ['wave'], selected: 'wave' };
+          if (g.storage.data.emotes.unlocked.includes(emoteId)) return true;
+          if (g.storage.data.wallet.goldenEggs < em.price) return false;
+          g.storage.data.wallet.goldenEggs -= em.price;
+          g.storage.data.emotes.unlocked.push(emoteId);
+          g.storage.data.emotes.selected = emoteId;
+          g.storage.save();
+          g.bus.emit('loadout:changed', { slot: 'emote', id: emoteId });
+          return true;
+        }),
       onSelectCharacter: (skinId) => {
         g.storage.data.skins.selected = skinId;
         g.chick.setSkin(skinId);

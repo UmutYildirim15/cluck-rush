@@ -23,12 +23,16 @@ describe('I18n', () => {
     expect(i18n.detectLanguage('pt-PT')).toBe('pt-BR');
     expect(i18n.detectLanguage('de-DE')).toBe('de');
     expect(i18n.detectLanguage('ru-RU')).toBe('ru');
+    expect(i18n.detectLanguage('zh-CN')).toBe('zh');
+    expect(i18n.detectLanguage('ja-JP')).toBe('ja');
+    expect(i18n.detectLanguage('hi-IN')).toBe('hi');
+    expect(i18n.detectLanguage('ar-SA')).toBe('ar');
     expect(i18n.detectLanguage('xx-YY')).toBe('en');
   });
 
-  it('ensures all 8 launch languages contain no unknown keys outside en.js and are complete', () => {
+  it('ensures all 12 supported languages contain no unknown keys outside en.js and are complete', () => {
     const enKeys = new Set(Object.keys(en));
-    expect(SUPPORTED_LANGUAGES.length).toBe(8);
+    expect(SUPPORTED_LANGUAGES.length).toBe(12);
 
     for (const lang of SUPPORTED_LANGUAGES) {
       const dict = DEFAULT_CATALOGS[lang.code];

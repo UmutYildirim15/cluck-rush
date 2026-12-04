@@ -27,7 +27,7 @@ export default {
   'menu.settings': 'Einstellungen',
   'menu.leaderboard': 'Bestenliste',
   'menu.best_score': 'Rekord: {score}',
-  'menu.rank': 'Rang {rank}: {name}',
+  'menu.rank': 'Level {rank}: {name}',
   'hud.score': 'Punkte',
   'hud.best': 'Rekord',
   'hud.combo': 'KOMBO ×{mult}',

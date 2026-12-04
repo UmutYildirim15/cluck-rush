@@ -1,5 +1,6 @@
 import { BALANCE } from '../data/balance.js';
 import { DurableStore, validateEnvelope, wrapEnvelope } from './DurableStore.js';
+import { STARTER_EMOTE_IDS } from '../data/emotes.js';
 
 export const SAVE_KEY = 'cluck_rush_save_v1';
 export const CURRENT_SAVE_VERSION = 2;
@@ -86,6 +87,10 @@ export function createDefaultSave() {
         boots: 'rubber',
         sled: 'hay_sled',
       },
+    },
+    emotes: {
+      unlocked: [...STARTER_EMOTE_IDS],
+      selected: 'wave',
     },
     pity: {
       sinceRare: 0,
@@ -208,6 +213,12 @@ export function migrateSave(raw) {
         sled: Array.from(new Set(['hay_sled', ...(raw.gear?.unlocked?.sled || [])])),
       },
       equipped: { ...def.gear.equipped, ...(raw.gear?.equipped || {}) },
+    },
+    emotes: {
+      unlocked: Array.isArray(raw.emotes?.unlocked)
+        ? Array.from(new Set([...STARTER_EMOTE_IDS, ...raw.emotes.unlocked]))
+        : [...STARTER_EMOTE_IDS],
+      selected: typeof raw.emotes?.selected === 'string' ? raw.emotes.selected : 'wave',
     },
     pity: { ...def.pity, ...(raw.pity || {}) },
     regions: {

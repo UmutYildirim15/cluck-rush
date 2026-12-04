@@ -140,7 +140,7 @@ export class WardrobeUI {
     if (this._tab === 'characters') {
       this._renderCharactersTab(tray, saveData);
     } else if (this._tab === 'emotes') {
-      this._renderEmotesTab(tray);
+      this._renderEmotesTab(tray, saveData);
     } else {
       this._renderGearTab(tray, saveData, this._tab);
     }
@@ -217,22 +217,71 @@ export class WardrobeUI {
     tray.append(info, pills, actionBtn);
   }
 
-  _renderEmotesTab(tray) {
+  _renderEmotesTab(tray, saveData) {
+    const unlockedList = saveData.emotes?.unlocked || ['wave'];
+    const selectedId = saveData.emotes?.selected || 'wave';
+    const currentId = this._previewEmoteId || selectedId || ALL_EMOTES[0].id;
+    const current = ALL_EMOTES.find((e) => e.id === currentId) || ALL_EMOTES[0];
+    const unlocked = unlockedList.includes(current.id);
+    const equipped = selectedId === current.id;
+
+    const info = document.createElement('div');
+    info.className = 'chick-info';
+    const nameRow = document.createElement('div');
+    nameRow.className = 'inline-icon-text';
+    const nameEl = document.createElement('h3');
+    nameEl.textContent = current.name;
+    const rarity = document.createElement('span');
+    rarity.className = `rarity-tag rarity-${current.rarity || 'common'}`;
+    rarity.textContent = (current.rarity || 'common').toUpperCase();
+    nameRow.append(nameEl, rarity);
+    info.appendChild(nameRow);
+
     const pills = document.createElement('div');
     pills.className = 'chick-pills wardrobe-scroll';
     for (const em of ALL_EMOTES) {
+      const isUnlocked = unlockedList.includes(em.id);
       const pill = document.createElement('button');
-      pill.className = `chick-pill ${this._activeEmoteId === em.id ? 'active' : ''}`;
-      setIconLabel(pill, em.icon || 'star', em.name);
+      pill.className = `chick-pill ${em.id === current.id ? 'active' : ''}`;
+      if (!isUnlocked) pill.appendChild(createIcon('lock', 'cr-icon cr-icon-sm'));
+      const sp = document.createElement('span');
+      sp.textContent = em.name;
+      pill.appendChild(sp);
       pill.addEventListener('click', () => {
-        this._activeEmoteId = em.id;
-        for (const el of pills.children) el.classList.remove('active');
-        pill.classList.add('active');
+        this._previewEmoteId = em.id;
         if (this.cb.onPreviewEmote) this.cb.onPreviewEmote(em.id);
+        this._render(saveData);
       });
       pills.appendChild(pill);
     }
-    tray.appendChild(pills);
+
+    const actionBtn = document.createElement('button');
+    if (equipped) {
+      actionBtn.className = 'btn btn-secondary';
+      setIconLabel(actionBtn, 'check', this.i18n.t('common.selected'));
+      actionBtn.disabled = true;
+    } else if (unlocked) {
+      actionBtn.className = 'btn btn-success';
+      actionBtn.textContent = this.i18n.t('common.select');
+      actionBtn.addEventListener('click', () => {
+        if (this.cb.onSelectEmote) this.cb.onSelectEmote(current.id);
+        if (this.cb.onPreviewEmote) this.cb.onPreviewEmote(current.id);
+        this._render(saveData);
+      });
+    } else {
+      const canAfford = saveData.wallet.goldenEggs >= current.price;
+      actionBtn.className = 'btn btn-primary';
+      setIconLabel(actionBtn, 'golden-egg', `${this.i18n.t('common.buy')} (${current.price})`);
+      actionBtn.disabled = !canAfford;
+      actionBtn.addEventListener('click', () => {
+        if (this.cb.onBuyEmote && this.cb.onBuyEmote(current.id)) {
+          if (this.cb.onPreviewEmote) this.cb.onPreviewEmote(current.id);
+          this._render(saveData);
+        }
+      });
+    }
+
+    tray.append(info, pills, actionBtn);
   }
 
   _renderGearTab(tray, saveData, slot) {

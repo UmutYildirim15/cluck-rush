@@ -27,7 +27,7 @@ export default {
   'menu.settings': 'Ajustes',
   'menu.leaderboard': 'Clasificación',
   'menu.best_score': 'Mejor: {score}',
-  'menu.rank': 'Rango {rank}: {name}',
+  'menu.rank': 'Nivel {rank}: {name}',
   'hud.score': 'Puntos',
   'hud.best': 'Mejor',
   'hud.combo': 'COMBO ×{mult}',

@@ -24,17 +24,28 @@ test.describe('Release Final Polish: Emotes, UI Scale, Region Switcher & Graphic
       /Winter Homestead|Kış/i
     );
 
-    // 2. Emotes tab in Chicks opens cleanly and plays 3D emote
+    // 2. Emotes tab in Chicks has full Wardrobe parity (rarity tag, lock icons, buy/select) & Level label
+    await expect(page.locator('.menu-top-bar')).toContainText(/Level 1|Seviye 1/i);
+    await page.evaluate(() => {
+      window.__game.storage.data.wallet.goldenEggs = 500;
+      window.__game.storage.save();
+    });
     await page.locator('.menu-nav button', { hasText: /Chicks|Civcivler/i }).click();
     await page.waitForSelector('.chick-tray', { timeout: 5000 });
     await page.locator('.tab-row button', { hasText: 'Emotes' }).click();
+    await expect(page.locator('.chick-info .rarity-tag')).toBeVisible();
     const emotePills = page.locator('.chick-pills .chick-pill');
     const emoteCount = await emotePills.count();
-    expect(emoteCount).toBeGreaterThanOrEqual(4);
-    await emotePills.nth(1).click();
-    await expect(emotePills.nth(1)).toHaveClass(/active/);
+    expect(emoteCount).toBe(40);
+    // Click locked legendary emote ("Barnyard Backflip") -> shows LEGENDARY tag + Buy button -> buy & select
+    await emotePills.filter({ hasText: 'Barnyard Backflip' }).click();
+    await expect(page.locator('.chick-info .rarity-tag')).toHaveText('LEGENDARY');
+    const buyBtn = page.locator('.chick-tray > button.btn');
+    await expect(buyBtn).toContainText(/Buy|Satın Al/i);
+    await buyBtn.click();
+    await expect(page.locator('.chick-tray > button.btn')).toContainText(/Selected|Seçili/i);
     const activeEmote = await page.evaluate(() => window.__game.chick._activeEmote?.id || null);
-    expect(activeEmote).not.toBeNull();
+    expect(activeEmote).toBe('backflip');
     await page.locator('.drawer-header button', { hasText: /Back|Geri/i }).click();
     await page.waitForSelector('.menu-nav', { timeout: 5000 });
 
@@ -102,6 +113,24 @@ test.describe('Release Final Polish: Emotes, UI Scale, Region Switcher & Graphic
     expect(ultraState.bloomStrength).toBeCloseTo(0.42, 2);
     expect(ultraState.pr).toBeGreaterThan(lowState.pr);
     expect(ultraState.canvasW).toBeGreaterThan(lowState.canvasW);
+
+    // 5. New languages (zh, ja, hi, ar) switch cleanly & Arabic sets RTL dir
+    const langSelect = page.locator('.modal-card select').nth(0);
+    for (const [code, expectedDir] of [
+      ['zh', 'ltr'],
+      ['ja', 'ltr'],
+      ['hi', 'ltr'],
+      ['ar', 'rtl'],
+      ['en', 'ltr'],
+    ]) {
+      await langSelect.selectOption(code);
+      const docState = await page.evaluate(() => ({
+        lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+      }));
+      expect(docState.lang).toBe(code);
+      expect(docState.dir).toBe(expectedDir);
+    }
 
     expect(errors).toEqual([]);
     await ctx.close();

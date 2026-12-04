@@ -275,7 +275,7 @@ export class Game {
     this.speedLines.init();
     this.orbit = new OrbitInspector(this.canvas, {
       onTapEmote: () => {
-        if (this.chick) this.chick.triggerEmote();
+        if (this.chick) this.chick.playEmote(this.storage.data.emotes?.selected || 'wave');
         this.audio.playJump(false);
         this.easterEggs.onMenuCharacterTap();
       },
@@ -460,7 +460,7 @@ export class Game {
     this.bus.on('rank:up', ({ rank, eggsReward }) => {
       this.audio.playRankUp();
       this.score.rankMult = rank;
-      this.menuCtrl.hud.showToast(`RANK ${rank}! +${eggsReward}`, true);
+      this.menuCtrl.hud.showToast(`LEVEL ${rank}! +${eggsReward}`, true);
     });
     this.bus.on('daily:word_complete', ({ word, eggsReward }) => {
       this.audio.playRankUp();
