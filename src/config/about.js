@@ -4,10 +4,13 @@
  * Any field that is empty or starts with "TODO_" is automatically hidden in the UI.
  */
 export const ABOUT = {
-  name: 'TODO_NAME',
-  bio: { en: 'TODO_BIO', tr: 'TODO_BIO' },
-  github: 'TODO_GITHUB_URL',
-  linkedin: 'TODO_LINKEDIN_URL',
+  name: 'Umut Yildirim',
+  bio: {
+    en: 'Just a passionate software developer who loves to build and ship iteratively, graduated from University of Milano-Bicocca with a MsC in Artificial Intelligence, really loves AI Agents.',
+    tr: 'Just a passionate software developer who loves to build and ship iteratively, graduated from University of Milano-Bicocca with a MsC in Artificial Intelligence, really loves AI Agents.',
+  },
+  github: 'https://github.com/UmutYildirim15',
+  linkedin: 'https://www.linkedin.com/in/umutyildirim15/',
   email: '', // hidden when empty
   website: '', // hidden when empty
 };
