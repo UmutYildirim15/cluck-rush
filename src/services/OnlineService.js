@@ -10,7 +10,7 @@ export class OnlineService {
     const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
     this.provider = config.provider || env.VITE_BACKEND || 'none';
     this.supabaseUrl = config.supabaseUrl || env.VITE_SUPABASE_URL || '';
-    this.supabaseKey = config.supabaseKey || env.VITE_SUPABASE_ANON_KEY || '';
+    this.supabaseKey = config.supabaseKey || env.VITE_SUPABASE_PUBLISHABLE_KEY || '';
     this._mockSessions = new Map();
     this._mockBoard = [
       {
