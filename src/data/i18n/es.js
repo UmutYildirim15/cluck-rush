@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Carga un respaldo anterior. Se conserva una copia de tu partida actual.',
   'settings.backup_confirm': 'Restaurar este archivo de respaldo?',
+  'menu.about': 'Acerca de',
+  'about.title': 'Acerca de Cluck Rush',
+  'about.version': 'Version',
+  'about.credits': 'Creado con Three.js, Vite y arte 3D y audio procedural 100% original.',
+  'about.privacy':
+    'Privacidad: Tu progreso se guarda en tu dispositivo. La tabla en linea solo guarda tu nombre visible y puntuacion.',
 };

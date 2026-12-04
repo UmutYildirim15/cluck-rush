@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Загружает ранее сохраненный файл. Текущее сохранение предварительно копируется.',
   'settings.backup_confirm': 'Восстановить эту резервную копию?',
+  'menu.about': 'Об игре',
+  'about.title': 'О Cluck Rush',
+  'about.version': 'Версия',
+  'about.credits': 'Создано на Three.js, Vite со 100% процедурной 3D-графикой и Web Audio.',
+  'about.privacy':
+    'Конфиденциальность: Сохранения хранятся локально. Онлайн-таблица хранит только выбранное имя и счет.',
 };

@@ -17,6 +17,7 @@ import { LeaderboardUI } from '../ui/Leaderboard.js';
 import { AchievementsUI } from '../ui/Achievements.js';
 import { MissionsUI } from '../ui/Missions.js';
 import { DailyRewardUI } from '../ui/DailyReward.js';
+import { AboutUI } from '../ui/About.js';
 
 /**
  * Coordinates all UI screens, modals, ScreenRouter stack, and idempotent shop/wardrobe transactions (V3-A).
@@ -43,6 +44,7 @@ export class MenuController {
     this.achievementsUI = null;
     this.missionsUI = null;
     this.dailyUI = null;
+    this.aboutUI = null;
   }
 
   init() {
@@ -118,6 +120,11 @@ export class MenuController {
           onHide: () => this.settingsUI.hide(),
         });
       },
+      onAbout: () =>
+        this.router.push('about', {
+          onShow: () => this.aboutUI.show(),
+          onHide: () => this.aboutUI.hide(),
+        }),
     });
 
     this.chickSelect = new WardrobeUI(g.uiRoot, g.i18n, {
@@ -314,6 +321,10 @@ export class MenuController {
     });
 
     this.missionsUI = new MissionsUI(g.uiRoot, g.i18n, {
+      onClose: () => this.router.pop(),
+    });
+
+    this.aboutUI = new AboutUI(g.uiRoot, g.i18n, {
       onClose: () => this.router.pop(),
     });
 

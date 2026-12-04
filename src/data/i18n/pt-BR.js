@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Carrega um backup anterior. Uma copia de seguranca do progresso atual e mantida.',
   'settings.backup_confirm': 'Restaurar este arquivo de backup?',
+  'menu.about': 'Sobre',
+  'about.title': 'Sobre o Cluck Rush',
+  'about.version': 'Versao',
+  'about.credits': 'Feito com Three.js, Vite e arte 3D e audio procedural 100% originais.',
+  'about.privacy':
+    'Privacidade: Seu progresso fica no seu dispositivo. O placar online guarda apenas seu nome exibido e pontuacao.',
 };

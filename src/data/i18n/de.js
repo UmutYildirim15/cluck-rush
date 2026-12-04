@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Laedt eine gesicherte Datei. Eine Sicherheitskopie des aktuellen Stands bleibt erhalten.',
   'settings.backup_confirm': 'Diese Sicherung wiederherstellen?',
+  'menu.about': 'Ueber',
+  'about.title': 'Ueber Cluck Rush',
+  'about.version': 'Version',
+  'about.credits': 'Erstellt mit Three.js, Vite sowie 100% prozeduraler 3D-Grafik und Web Audio.',
+  'about.privacy':
+    'Datenschutz: Spielstaende bleiben lokal auf deinem Geraet. Die Online-Bestenliste speichert nur Anzeigename und Punktzahl.',
 };

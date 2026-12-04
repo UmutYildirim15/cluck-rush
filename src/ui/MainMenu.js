@@ -96,6 +96,7 @@ export class MainMenu {
       { icon: 'trophy', label: this.i18n.t('menu.leaderboard'), fn: this.cb.onLeaderboard },
       { icon: 'star', label: this.i18n.t('menu.stats'), fn: this.cb.onStats },
       { icon: 'settings', label: this.i18n.t('menu.settings'), fn: this.cb.onSettings },
+      { icon: 'chick', label: this.i18n.t('menu.about'), fn: this.cb.onAbout },
     ];
     for (const item of navItems) {
       const btn = document.createElement('button');

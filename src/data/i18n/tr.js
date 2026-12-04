@@ -205,4 +205,11 @@ export default {
   'settings.backup_restore_hint':
     'Daha önce indirilen yedeği yükler. Mevcut kaydınızın bir kopyası saklanır.',
   'settings.backup_confirm': 'Bu yedek dosyası geri yüklensin mi?',
+  'menu.about': 'Hakkında',
+  'about.title': 'Cluck Rush Hakkında',
+  'about.version': 'Sürüm',
+  'about.credits':
+    'Three.js, Vite ve %100 özgün prosedürel 3D grafik ve Web Audio ile geliştirildi.',
+  'about.privacy':
+    'Gizlilik: Yerel kayıtlar cihazınızda kalır. Çevrimiçi liderlik tablosu yalnızca seçtiğiniz görünen adı ve skoru saklar.',
 };

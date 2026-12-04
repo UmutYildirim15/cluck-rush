@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Load a previously downloaded backup file. A safety copy of your current save is kept.',
   'settings.backup_confirm': 'Restore this backup file?',
+  'menu.about': 'About',
+  'about.title': 'About Cluck Rush',
+  'about.version': 'Version',
+  'about.credits': 'Built with Three.js, Vite, and 100% original procedural 3D art and Web Audio.',
+  'about.privacy':
+    'Privacy: Local saves stay on your device. Online leaderboards store only your chosen display name and score; clear site data or contact the creator to remove online records.',
 };

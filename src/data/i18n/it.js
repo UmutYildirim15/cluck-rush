@@ -205,4 +205,10 @@ export default {
   'settings.backup_restore_hint':
     'Carica un backup precedente. Una copia di sicurezza attuale viene conservata.',
   'settings.backup_confirm': 'Ripristinare questo file di backup?',
+  'menu.about': 'Info',
+  'about.title': 'Informazioni su Cluck Rush',
+  'about.version': 'Versione',
+  'about.credits': 'Creato con Three.js, Vite e grafica 3D e audio procedurali 100% originali.',
+  'about.privacy':
+    'Privacy: I salvataggi restano sul dispositivo. La classifica online salva solo nome visualizzato e punteggio.',
 };

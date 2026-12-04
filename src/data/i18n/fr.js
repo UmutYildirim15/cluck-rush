@@ -206,4 +206,11 @@ export default {
   'settings.backup_restore_hint':
     'Charge une sauvegarde precedente. Une copie de votre progression actuelle est gardee.',
   'settings.backup_confirm': 'Restaurer cette sauvegarde?',
+  'menu.about': 'A propos',
+  'about.title': 'A propos de Cluck Rush',
+  'about.version': 'Version',
+  'about.credits':
+    'Cree avec Three.js, Vite, et des graphismes 3D et sons proceduraux 100% originaux.',
+  'about.privacy':
+    'Confidentialite: Les sauvegardes restent sur votre appareil. Le classement en ligne ne stocke que votre pseudo et votre score.',
 };
