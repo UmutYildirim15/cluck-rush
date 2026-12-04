@@ -5,10 +5,7 @@
  */
 export const ABOUT = {
   name: 'Umut Yildirim',
-  bio: {
-    en: 'Just a passionate software developer who loves to build and ship iteratively, graduated from University of Milano-Bicocca with a MsC in Artificial Intelligence, really loves AI Agents.',
-    tr: 'Just a passionate software developer who loves to build and ship iteratively, graduated from University of Milano-Bicocca with a MsC in Artificial Intelligence, really loves AI Agents.',
-  },
+  bio: '',
   github: 'https://github.com/UmutYildirim15',
   linkedin: 'https://www.linkedin.com/in/umutyildirim15/',
   email: '', // hidden when empty
