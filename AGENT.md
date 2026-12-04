@@ -522,3 +522,15 @@ All V2 phases (`V2-A` through `V2-H`) extend the V1 architecture while preservin
 - **V2-F (Regions, Zones, Weather & 100+ Props):** 6 regions every `20,000 m` (`REGION_LENGTH_M` configurable: Meadow Farm, Autumn Harvest, Winter Homestead, Dusty Ranch, Alpine Pasture, Lavender & Vineyard), zones, time of day, weather system, smooth 800–1,000 m transitions with gateway landmarks, 100+ instanced scenery prop variants, Region Travel, and debug jump-to-distance.
 - **V2-G (Music & Audio):** Lookahead step-sequencer music engine with 12+ original procedural tracks, adaptive layers, region-aware playback, Settings music mode, stingers, and positional/surface-aware SFX.
 - **V2-H (Polish & Extra):** Game feel (hit-stop, squash/stretch, haptics), accessibility (high-contrast player, UI scale, left-handed HUD, swipe sensitivity, keyboard menu nav, ARIA), PWA manifest + offline service worker, Save Export/Import JSON, 30+ Achievements, Daily Challenge, Lifetime Stats screen.
+
+---
+
+## V5 Standing Rules (Merged from V5_SPEC.md)
+- **File size:** Max 400 lines per new/refactored file; tunables live in `src/data/balance.js`.
+- **Easter Eggs (V5-A2):** Always active (no toggle/button in Settings); flashing effects still respect `reduceMotion`.
+- **Backup UX (V5-A3):** Save backup lives in Settings > Backup (collapsed by default) as "Download backup file" and "Restore from backup file" with confirmation preview diff and automatic pre-restore backup.
+- **Flight & Power-ups (V5-B):** Dynamic duration-based feather/egg trail generation (capped Golden Eggs per flight), sky obstacles (non-lethal bounce), independent power-up timers, Twin pickups (8% chance + 3-run >800 m pity rule).
+- **Level Design (V5-C):** New farm obstacles (jump-or-roll fence, lane-divider signpost, barn doors, middle pillar), Tunnels (60–200 m, lowered camera, no weather inside, never spawned during Wing Boost), Split Spine set piece (speed-scaled gaps + lane warning), PatternValidator + 100k stress test.
+- **About & Privacy (V5-D):** `src/config/about.js` holds personal info with `TODO_` placeholders; empty or `TODO_`-prefixed fields are hidden in UI. Never invent personal data.
+- **Supabase (V5-E):** Uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`). Secret key (`sb_secret_` / `service_role`) must NEVER appear in client code or `dist/` (enforced by automated test). Without env vars, gracefully falls back to offline/mock mode.
+- **Publishing (V5-F):** Cloudflare Workers static assets via `wrangler.jsonc` (`./dist`, SPA fallback), `engines.node` in `package.json`, PWA non-disruptive update banner.
