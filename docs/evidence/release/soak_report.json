@@ -3,30 +3,30 @@
   "samples": [
     {
       "fps": 60,
-      "distance": 28,
+      "distance": 30,
       "speed": 14.3,
       "calls": 1,
-      "geometries": 83,
-      "textures": 19,
-      "heapMB": 20
-    },
-    {
-      "fps": 60,
-      "distance": 164,
-      "speed": 11.9,
-      "calls": 1,
-      "geometries": 87,
+      "geometries": 99,
       "textures": 19,
       "heapMB": 17
     },
     {
       "fps": 60,
-      "distance": 313,
-      "speed": 17.6,
+      "distance": 165,
+      "speed": 15.9,
       "calls": 1,
-      "geometries": 102,
+      "geometries": 101,
       "textures": 19,
       "heapMB": 20
+    },
+    {
+      "fps": 60,
+      "distance": 316,
+      "speed": 17.6,
+      "calls": 1,
+      "geometries": 105,
+      "textures": 19,
+      "heapMB": 18
     }
   ]
 }

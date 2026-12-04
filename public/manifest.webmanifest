@@ -1,7 +1,7 @@
 {
   "name": "Cluck Rush: Chick Escape",
   "short_name": "Cluck Rush",
-  "description": "3D endless farm runner with procedural graphics, 16 characters, 6 regions, and 13 procedural music tracks.",
+  "description": "3D endless farm runner with procedural graphics, 16 characters, 7 regions, and 14 procedural music tracks.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
