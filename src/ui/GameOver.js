@@ -1,4 +1,6 @@
 import { MysteryEggManager } from '../entities/MysteryEgg.js';
+import { renderShareCardBlob } from '../services/ShareCard.js';
+import { getDeathTip } from '../data/weeklyEvent.js';
 import { setIconLabel } from './Icons.js';
 
 /**
@@ -89,6 +91,11 @@ export class GameOver {
       summary.cause === 'crash' ? 'gameover.cause_crash' : 'gameover.cause_stumble'
     );
     card.appendChild(causeP);
+
+    const tipP = document.createElement('small');
+    tipP.className = 'backup-hint';
+    tipP.textContent = getDeathTip(summary.cause);
+    card.appendChild(tipP);
 
     // Top-10 Player Name Entry (V2_SPEC Section 14.3 — fixes F4!)
     if (summary.qualifiesTop10) {
@@ -208,7 +215,31 @@ export class GameOver {
     setIconLabel(menuBtn, 'home', this.i18n.t('gameover.menu'));
     menuBtn.addEventListener('click', () => this.cb.onMenu());
 
-    row.append(retryBtn, menuBtn);
+    const shareBtn = document.createElement('button');
+    shareBtn.className = 'btn btn-secondary';
+    setIconLabel(shareBtn, 'star', 'Share');
+    shareBtn.addEventListener('click', async () => {
+      const blob = await renderShareCardBlob({
+        playerName: summary.profileName || this.i18n.t('leaderboard.player_default'),
+        score: summary.score,
+        distance: summary.distance,
+        rank: 1,
+      });
+      if (!blob) return;
+      const file = new File([blob], 'cluck-rush-score.png', { type: 'image/png' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        navigator.share({ files: [file], title: 'Cluck Rush: Chick Escape' }).catch(() => {});
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cluck-rush-score.png';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    row.append(retryBtn, shareBtn, menuBtn);
     card.appendChild(row);
 
     wrap.appendChild(card);

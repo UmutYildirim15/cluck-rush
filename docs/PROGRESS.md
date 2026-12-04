@@ -52,3 +52,15 @@
 | V4-E: Almanac, Season & Homestead | Done | 5 Almanac pages, 30-tier free Season 1 ("Harvest Dash"), 8 Homestead props |
 | V4-F: Bot & 20km Wrap | Done | `AutoplayBot` (`?debug=1&bot=1`, `window.__game.bot`) + 140km/280km wrap-around verified |
 | V4-G: Economy & Evidence Index | Done | `docs/ECONOMY.md`, `docs/EVIDENCE_INDEX.md`, full `npm run ci` + `npm run e2e:full` green |
+
+## V5 Upgrade Phases
+| Phase | Status | Notes |
+|---|---|---|
+| Prep & Baseline | Done | V5 standing rules merged into `AGENT.md`, baseline recorded in `PLAN.md` |
+| V5-A: Fixes & Cleanup | Done | Fixed white-top truck coplanar Z-fighting & bloom brightness, fixed critical Egg Crack freeze (`onDone` callback + summary restore), removed Silly Mode toggle, added collapsible Settings > Backup ("Download backup file" / "Restore from backup file" + confirmation + pre-restore safety copy). 8/8 Playwright Chrome E2E tests PASS (`docs/evidence/V5-A/after_fix.txt`). |
+| V5-B: Flight & Power-ups | Done | Continuous `FlightDirector` sky feather/Golden Egg trail (capped at 3/flight), `SkyObstacles` (non-lethal bounce), elevated/pitched flight camera, independent timers, Wings suspends Sled/Boots, Twin Pickup (8% + 3-run >800 m pity), compatibility matrix in `docs/DECISIONS.md` |
+| V5-C: Tunnels, Split Spine & Validator | Done | 4-variant `TunnelSystem` (60–200 m, lowered camera, no weather inside, no spawn during flight), `SplitSpine` (speed-scaled safe gaps), `V5Validator` + 100,000-sequence stress test (0 failures), debug `Tunnel`/`Spine` buttons |
+| V5-D: About Screen | Done | `src/config/about.js` with `TODO_` placeholders (hidden when empty/`TODO_`), `AboutUI`, `CREDITS.md`, Main Menu > About, 8-language i18n |
+| V5-E: Supabase | Done | `VITE_SUPABASE_PUBLISHABLE_KEY`, `.env.example`, `.gitignore` `.env.local`, single idempotent `supabase/schema.sql`, `SUPABASE_SETUP.md`, automated `sb_secret_`/`service_role` build scan test |
+| V5-F: Publishing Readiness | Done | `wrangler.jsonc` (Cloudflare Workers static assets), `wrangler` devDependency, `engines.node >= 20`, non-disruptive PWA update banner, SEO/OG social preview (`public/og-preview.svg`) |
+| V5-G: Extras & Final QA | Done | Death Recap tip, Game Over Share Card button (Web Share + PNG download fallback), seeded Weekly Farm Event (`weeklyEvent.js`), 27 unit test files (77 tests) + 8 Playwright Chrome E2E tests passing |
