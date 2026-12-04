@@ -1224,6 +1224,19 @@ body,
   font-size: calc(16px * var(--ui-scale));
 }
 
+.modal-card,
+.menu-top-bar,
+.menu-hero,
+.menu-footer,
+.hud-top,
+.hud-bottom-left,
+.hud-bottom-right,
+.hud-combo,
+.chick-tray,
+.drawer-header {
+  zoom: var(--ui-scale, 1);
+}
+
 body.left-handed .hud-top {
   flex-direction: row-reverse;
 }

@@ -49,13 +49,12 @@ export class MainMenu {
     eggTxt.textContent = this.i18n.formatNumber(saveData.wallet.goldenEggs);
     eggPill.appendChild(eggTxt);
 
-    const discovered = saveData.regions?.discovered || ['meadow'];
     const selectedRegion = saveData.regions?.selected || 'meadow';
     const regBtn = document.createElement('button');
     regBtn.className = 'hud-pill interactive';
-    regBtn.style.cursor = discovered.length > 1 ? 'pointer' : 'default';
+    regBtn.style.cursor = 'pointer';
     setIconLabel(regBtn, 'sun', this.i18n.t(`region.${selectedRegion}`));
-    if (discovered.length > 1 && this.cb.onCycleRegion) {
+    if (this.cb.onCycleRegion) {
       regBtn.addEventListener('click', () => this.cb.onCycleRegion());
     }
 

@@ -2,6 +2,7 @@ import { BALANCE } from '../data/balance.js';
 import { FEED_CALENDAR_REWARDS } from '../data/missions.js';
 import { getGearSkin } from '../data/gearSkins.js';
 import { getSkinById } from '../data/skins.js';
+import { REGIONS } from '../data/regions.js';
 import { GameState } from './StateMachine.js';
 import { ScreenRouter } from '../ui/ScreenRouter.js';
 import { HUD } from '../ui/HUD.js';
@@ -65,8 +66,12 @@ export class MenuController {
       onCycleRegion: () => {
         const regData = g.storage.data.regions || { discovered: ['meadow'], selected: 'meadow' };
         g.storage.data.regions = regData;
-        const idx = Math.max(0, regData.discovered.indexOf(regData.selected));
-        regData.selected = regData.discovered[(idx + 1) % regData.discovered.length];
+        const allIds = REGIONS.map((r) => r.id);
+        const idx = Math.max(0, allIds.indexOf(regData.selected));
+        regData.selected = allIds[(idx + 1) % allIds.length];
+        if (!regData.discovered.includes(regData.selected)) {
+          regData.discovered.push(regData.selected);
+        }
         g.storage.save();
         g.regionManager.reset(regData.selected);
         g._lastRegionState = g.regionManager.update(0, 0);

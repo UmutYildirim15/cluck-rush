@@ -48,6 +48,12 @@ export class PostFX {
     }
   }
 
+  setPixelRatio(pr) {
+    if (this.composer) {
+      this.composer.setPixelRatio(pr);
+    }
+  }
+
   setSize(w, h) {
     if (this.composer) {
       this.composer.setSize(w, Math.max(h, 1));

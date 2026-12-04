@@ -5,7 +5,7 @@
 export const QUALITY_TIERS = {
   low: {
     id: 'low',
-    pixelRatioMax: 1.0,
+    pixelRatioMax: 0.75,
     shadows: false,
     shadowMapSize: 512,
     useIBL: false,
@@ -19,7 +19,7 @@ export const QUALITY_TIERS = {
   },
   medium: {
     id: 'medium',
-    pixelRatioMax: 1.5,
+    pixelRatioMax: 1.25,
     shadows: true,
     shadowMapSize: 1024,
     useIBL: true,
@@ -33,7 +33,7 @@ export const QUALITY_TIERS = {
   },
   high: {
     id: 'high',
-    pixelRatioMax: 2.0,
+    pixelRatioMax: 1.75,
     shadows: true,
     shadowMapSize: 2048,
     useIBL: true,
@@ -47,13 +47,13 @@ export const QUALITY_TIERS = {
   },
   ultra: {
     id: 'ultra',
-    pixelRatioMax: 2.0,
+    pixelRatioMax: 2.5,
     shadows: true,
     shadowMapSize: 2048,
     useIBL: true,
     postFX: true,
     bloom: true,
-    bloomStrength: 0.36,
+    bloomStrength: 0.42,
     windShader: true,
     waterShader: true,
     sceneryDensity: 1.0,

@@ -365,14 +365,35 @@ export class Game {
     if (this.orbit) this.orbit.reduceMotion = Boolean(s.reduceMotion);
     if (this.chick) this.chick.setHighContrast(Boolean(s.highContrastPlayer));
     this.autoQuality.enabled = s.quality === 'auto';
+    if (s.quality !== 'auto') {
+      this.autoQuality.pixelScale = 1.0;
+    }
     const tier = resolveQualityTier(s.quality, this.autoQuality.resolvedTier);
     const scale = s.quality === 'auto' ? this.autoQuality.pixelScale : 1.0;
-    const pr = Math.min((window.devicePixelRatio || 1) * scale, tier.pixelRatioMax);
-    this.renderer.setPixelRatio(Math.max(0.6, pr));
+    const baseDpr = window.devicePixelRatio || 1;
+    const pr =
+      s.quality === 'low'
+        ? Math.min(baseDpr, tier.pixelRatioMax)
+        : Math.max(0.6, Math.min(baseDpr * scale, tier.pixelRatioMax));
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    const prevShadows = this.renderer.shadowMap.enabled;
     this.renderer.shadowMap.enabled = tier.shadows;
     this.world.environment.setQualityTier(tier);
     this.world.scenery.setQuality(tier.id);
-    if (this.postFX) this.postFX.applyQuality(tier);
+    if (prevShadows !== tier.shadows) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.scene.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) m.needsUpdate = true;
+      });
+    }
+    if (this.postFX) {
+      this.postFX.setPixelRatio(pr);
+      this.postFX.setSize(window.innerWidth, window.innerHeight);
+      this.postFX.applyQuality(tier);
+    }
     this.audio.setVolumes(s);
     this.audio.setMusicPreference(s.musicTrack || 'auto');
     this.easterEggs.setSillyMode(true); // V5-A2: Easter eggs always active

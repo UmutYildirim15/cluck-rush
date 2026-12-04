@@ -38,12 +38,12 @@ export class WardrobeUI {
     if (!this.cb.onPreviewGear) return;
     if (this._fullLoadout) {
       this.cb.onPreviewGear('full', saveData.gear.equipped);
-    } else if (this._tab === 'characters') {
+    } else if (this._tab === 'characters' || this._tab === 'emotes') {
       this.cb.onPreviewGear('none', null);
     } else {
       const id =
-        this._previewGearId || saveData.gear.equipped[this._tab] || GEAR_SKINS[this._tab][0].id;
-      this.cb.onPreviewGear(this._tab, id);
+        this._previewGearId || saveData.gear.equipped[this._tab] || GEAR_SKINS[this._tab]?.[0]?.id;
+      if (id) this.cb.onPreviewGear(this._tab, id);
     }
   }
 
@@ -222,9 +222,12 @@ export class WardrobeUI {
     pills.className = 'chick-pills wardrobe-scroll';
     for (const em of ALL_EMOTES) {
       const pill = document.createElement('button');
-      pill.className = 'chick-pill';
+      pill.className = `chick-pill ${this._activeEmoteId === em.id ? 'active' : ''}`;
       setIconLabel(pill, em.icon || 'star', em.name);
       pill.addEventListener('click', () => {
+        this._activeEmoteId = em.id;
+        for (const el of pills.children) el.classList.remove('active');
+        pill.classList.add('active');
         if (this.cb.onPreviewEmote) this.cb.onPreviewEmote(em.id);
       });
       pills.appendChild(pill);
