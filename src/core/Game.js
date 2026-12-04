@@ -108,18 +108,81 @@ export class Game {
 
     this._fpsEl = null;
     this._vignetteEl = null;
+    this._contextLost = false;
+    this._webglOverlay = null;
 
     this._onResize = this._onResize.bind(this);
     this._onVisibilityChange = this._onVisibilityChange.bind(this);
+    this._onContextLost = this._onContextLost.bind(this);
+    this._onContextRestored = this._onContextRestored.bind(this);
     this._groundHeightAt = this._groundHeightAt.bind(this);
   }
 
+  _showWebGLOverlay(title, body, showReload = true) {
+    if (this._webglOverlay) this._webglOverlay.remove();
+    const el = document.createElement('div');
+    el.className = 'overlay-backdrop webgl-recovery-overlay';
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.className = 'gameover-cause';
+    p.textContent = body;
+    card.append(h, p);
+    if (showReload) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-primary';
+      btn.textContent = 'Reload';
+      btn.addEventListener('click', () => window.location.reload());
+      card.appendChild(btn);
+    }
+    el.appendChild(card);
+    this.uiRoot.appendChild(el);
+    this._webglOverlay = el;
+  }
+
+  _hideWebGLOverlay() {
+    if (this._webglOverlay) {
+      this._webglOverlay.remove();
+      this._webglOverlay = null;
+    }
+  }
+
+  _onContextLost(e) {
+    e.preventDefault();
+    this._contextLost = true;
+    if (this.state.is(GameState.RUNNING)) this.pauseGame();
+    this._showWebGLOverlay(
+      'Graphics Context Interrupted',
+      'Restoring 3D graphics automatically. If this persists, tap Reload.',
+      true
+    );
+  }
+
+  _onContextRestored() {
+    this._contextLost = false;
+    this._hideWebGLOverlay();
+    this._onResize();
+  }
+
   init() {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      this._showWebGLOverlay(
+        '3D Graphics Unavailable',
+        'WebGL is disabled or unsupported on this browser. Enable hardware acceleration or try a modern browser.',
+        true
+      );
+      return;
+    }
+    this.canvas.addEventListener('webglcontextlost', this._onContextLost, false);
+    this.canvas.addEventListener('webglcontextrestored', this._onContextRestored, false);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -740,6 +803,7 @@ export class Game {
   }
 
   render(alpha, frameDt) {
+    if (this._contextLost) return;
     // V3-A Fixed-timestep render interpolation (eliminates 120/144 Hz judder)
     if (this.state.is(GameState.RUNNING)) {
       this.chick.applyInterpolation(alpha);
@@ -783,6 +847,9 @@ export class Game {
     if (this.debugPanel) this.debugPanel.dispose();
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    this.canvas?.removeEventListener('webglcontextlost', this._onContextLost);
+    this.canvas?.removeEventListener('webglcontextrestored', this._onContextRestored);
+    this._hideWebGLOverlay();
     [
       this.letterPickups,
       this.mysteryEggPickups,

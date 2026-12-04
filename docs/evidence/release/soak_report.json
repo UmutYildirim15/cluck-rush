@@ -1,0 +1,32 @@
+{
+  "durationSec": 20,
+  "samples": [
+    {
+      "fps": 60,
+      "distance": 28,
+      "speed": 14.3,
+      "calls": 1,
+      "geometries": 83,
+      "textures": 19,
+      "heapMB": 20
+    },
+    {
+      "fps": 60,
+      "distance": 164,
+      "speed": 11.9,
+      "calls": 1,
+      "geometries": 87,
+      "textures": 19,
+      "heapMB": 17
+    },
+    {
+      "fps": 60,
+      "distance": 313,
+      "speed": 17.6,
+      "calls": 1,
+      "geometries": 102,
+      "textures": 19,
+      "heapMB": 20
+    }
+  ]
+}
