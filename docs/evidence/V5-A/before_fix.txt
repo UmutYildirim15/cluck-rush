@@ -1,0 +1,70 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 tests/e2e/v5a_fixes.spec.js:4:3 › V5-A Fixes & Regressions › A5: Cracking Mystery Egg after spamming Save Name returns cleanly to playable UI (never freezes) (8.2s)
+  ✘  2 tests/e2e/v5a_fixes.spec.js:53:3 › V5-A Fixes & Regressions › A2+A3: Settings has no Silly Mode toggle and has collapsed Backup section with clear labels (6.0s)
+
+
+  1) tests/e2e/v5a_fixes.spec.js:4:3 › V5-A Fixes & Regressions › A5: Cracking Mystery Egg after spamming Save Name returns cleanly to playable UI (never freezes) 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('button:has-text("Play Again"), .btn-play').first()
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('button:has-text("Play Again"), .btn-play').first() with timeout 3000ms
+      - waiting for locator('button:has-text("Play Again"), .btn-play').first()
+
+
+      43 |     // Either Game Over (Play Again / Home) or Main Menu (PLAY) must be visible and clickable!
+      44 |     const returnControl = page.locator('button:has-text("Play Again"), .btn-play').first();
+    > 45 |     await expect(returnControl).toBeVisible({ timeout: 3000 });
+         |                                 ^
+      46 |     await returnControl.click();
+      47 |     await page.waitForTimeout(250);
+      48 |     const isRunning = await page.evaluate(() => window.__game.state.current === 'RUNNING');
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v5a_fixes.spec.js:45:33
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v5a_fixes-V5-A-Fixes-Regre-7116f--playable-UI-never-freezes-/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v5a_fixes-V5-A-Fixes-Regre-7116f--playable-UI-never-freezes-/error-context.md
+
+  2) tests/e2e/v5a_fixes.spec.js:53:3 › V5-A Fixes & Regressions › A2+A3: Settings has no Silly Mode toggle and has collapsed Backup section with clear labels 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('text=Silly Mode')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('text=Silly Mode') with timeout 5000ms
+      - waiting for locator('text=Silly Mode')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      60 |
+      61 |     // A2: Silly Mode toggle must be completely removed
+    > 62 |     await expect(page.locator('text=Silly Mode')).toHaveCount(0);
+         |                                                   ^
+      63 |
+      64 |     // A3: Backup section collapsed by default, opens to show Download & Restore backup file
+      65 |     const backupToggle = page.locator('summary:has-text("Backup")');
+        at /Users/umutyildirim/Desktop/Chick Runner/tests/e2e/v5a_fixes.spec.js:62:51
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/v5a_fixes-V5-A-Fixes-Regre-4dfa8-p-section-with-clear-labels/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/v5a_fixes-V5-A-Fixes-Regre-4dfa8-p-section-with-clear-labels/error-context.md
+
+  2 failed
+    tests/e2e/v5a_fixes.spec.js:4:3 › V5-A Fixes & Regressions › A5: Cracking Mystery Egg after spamming Save Name returns cleanly to playable UI (never freezes) 
+    tests/e2e/v5a_fixes.spec.js:53:3 › V5-A Fixes & Regressions › A2+A3: Settings has no Silly Mode toggle and has collapsed Backup section with clear labels 

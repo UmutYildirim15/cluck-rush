@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'To get to the other side!',
   'easter.diddle': 'Hey Diddle Diddle! Cow over the moon!',
   'easter.rubber': 'SQUEAK! Rubber Chick!',
+  'settings.backup_title': 'Backup',
+  'settings.backup_download': 'Download backup file',
+  'settings.backup_download_hint':
+    'Save a copy of your progress to this device so you can move it to another browser.',
+  'settings.backup_restore': 'Restore from backup file',
+  'settings.backup_restore_hint':
+    'Load a previously downloaded backup file. A safety copy of your current save is kept.',
+  'settings.backup_confirm': 'Restore this backup file?',
 };

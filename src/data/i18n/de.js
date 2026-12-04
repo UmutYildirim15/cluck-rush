@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Um auf die andere Seite zu kommen!',
   'easter.diddle': 'Die Kuh sprang ueber den Mond!',
   'easter.rubber': 'QUIETSCH! Gummihuhn!',
+  'settings.backup_title': 'Sicherung',
+  'settings.backup_download': 'Sicherungsdatei herunterladen',
+  'settings.backup_download_hint':
+    'Speichere deinen Fortschritt als Datei fuer ein anderes Geraet oder einen Browser.',
+  'settings.backup_restore': 'Aus Sicherungsdatei wiederherstellen',
+  'settings.backup_restore_hint':
+    'Laedt eine gesicherte Datei. Eine Sicherheitskopie des aktuellen Stands bleibt erhalten.',
+  'settings.backup_confirm': 'Diese Sicherung wiederherstellen?',
 };

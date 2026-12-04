@@ -282,7 +282,7 @@ export class Game {
     if (this.postFX) this.postFX.applyQuality(tier);
     this.audio.setVolumes(s);
     this.audio.setMusicPreference(s.musicTrack || 'auto');
-    this.easterEggs.setSillyMode(s.sillyMode !== false);
+    this.easterEggs.setSillyMode(true); // V5-A2: Easter eggs always active
     if (typeof document !== 'undefined') {
       document.documentElement.style.setProperty('--ui-scale', String(s.uiScale || 1));
       document.body.classList.toggle('left-handed', Boolean(s.leftHanded));

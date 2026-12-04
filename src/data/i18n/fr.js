@@ -198,4 +198,12 @@ export default {
   'easter.joke_a': 'Pour aller de l autre cote!',
   'easter.diddle': 'La vache a saute par-dessus la lune!',
   'easter.rubber': 'COUIC! Poulet en caoutchouc!',
+  'settings.backup_title': 'Sauvegarde',
+  'settings.backup_download': 'Telecharger le fichier de sauvegarde',
+  'settings.backup_download_hint':
+    'Enregistrez votre progression pour la transferer vers un autre navigateur.',
+  'settings.backup_restore': 'Restaurer depuis un fichier',
+  'settings.backup_restore_hint':
+    'Charge une sauvegarde precedente. Une copie de votre progression actuelle est gardee.',
+  'settings.backup_confirm': 'Restaurer cette sauvegarde?',
 };

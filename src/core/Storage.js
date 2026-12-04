@@ -332,7 +332,16 @@ export class Storage {
     try {
       const parsed = JSON.parse(jsonText);
       if (!parsed || typeof parsed !== 'object') return false;
-      this.data = migrateSave(parsed);
+      const payload = parsed.data && parsed.checksum ? parsed.data : parsed;
+      // V5-A3: Keep a safety copy of current save before overwriting!
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem('cluck_rush_pre_restore_v1', JSON.stringify(this.data));
+        } catch {
+          // ignore quota error
+        }
+      }
+      this.data = migrateSave(payload);
       this.save();
       return true;
     } catch {

@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Para chegar do outro lado!',
   'easter.diddle': 'A vaca pulou sobre a lua!',
   'easter.rubber': 'QUIC! Frango de borracha!',
+  'settings.backup_title': 'Backup',
+  'settings.backup_download': 'Baixar arquivo de backup',
+  'settings.backup_download_hint':
+    'Salve uma copia do seu progresso para mover para outro navegador ou dispositivo.',
+  'settings.backup_restore': 'Restaurar de arquivo de backup',
+  'settings.backup_restore_hint':
+    'Carrega um backup anterior. Uma copia de seguranca do progresso atual e mantida.',
+  'settings.backup_confirm': 'Restaurar este arquivo de backup?',
 };

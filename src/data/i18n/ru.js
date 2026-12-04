@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Чтобы попасть на другую сторону!',
   'easter.diddle': 'Корова перепрыгнула через луну!',
   'easter.rubber': 'ПИСК! Резиновый цыпленок!',
+  'settings.backup_title': 'Резервная копия',
+  'settings.backup_download': 'Скачать файл резервной копии',
+  'settings.backup_download_hint':
+    'Сохраните копию прогресса для переноса на другое устройство или браузер.',
+  'settings.backup_restore': 'Восстановить из файла',
+  'settings.backup_restore_hint':
+    'Загружает ранее сохраненный файл. Текущее сохранение предварительно копируется.',
+  'settings.backup_confirm': 'Восстановить эту резервную копию?',
 };

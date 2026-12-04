@@ -5,41 +5,46 @@ import { getCachedGeometry, getToonMaterial } from '../utils/geometry.js';
 
 function buildVehicleMesh(def) {
   const g = new THREE.Group();
-  const bodyMat = getToonMaterial(def.color, { roughness: 0.45, metalness: 0.25 });
-  const accentMat = getToonMaterial(def.accent, { roughness: 0.7 });
-  const glassMat = getToonMaterial(0x93c5fd, { roughness: 0.15, metalness: 0.6 });
+  const bodyMat = getToonMaterial(def.color, { roughness: 0.55, metalness: 0.18 });
+  // V5-A1: Cap bright white roof color & raise roughness to prevent bloom fireflies
+  const safeAccent = def.accent === 0xf8fafc ? 0xdce4ee : def.accent;
+  const accentMat = getToonMaterial(safeAccent, { roughness: 0.88, metalness: 0.05 });
+  const glassMat = getToonMaterial(0x93c5fd, { roughness: 0.2, metalness: 0.5 });
   const tireMat = getToonMaterial(0x1f2937, { roughness: 0.9 });
-  const lightMat = getToonMaterial(0xfef08a, { emissive: 0xfef08a, emissiveIntensity: 0.9 });
+  const lightMat = getToonMaterial(0xfef08a, { emissive: 0xfef08a, emissiveIntensity: 0.85 });
 
   const len = def.length || 7.5;
   const topY = def.topY || 2.5;
   const w = 1.92;
+  const roofH = 0.14;
 
-  // Chassis + cargo bed / trailer
+  // V5-A1 Fix: Chassis stops cleanly at topY - roofH so it is NEVER coplanar with the roof (eliminates Z-fighting!)
+  const chassisH = Math.max(0.4, topY - 0.55 - roofH);
   const chassis = new THREE.Mesh(
-    new THREE.BoxGeometry(w, topY - 0.55, len * 0.72),
+    new THREE.BoxGeometry(w, chassisH, len * 0.72),
     def.id === 'hay_truck' || def.id === 'hay_wagon' ? accentMat : bodyMat
   );
-  chassis.position.set(0, 0.55 + (topY - 0.55) * 0.5, -len * 0.12);
+  chassis.position.set(0, 0.55 + chassisH * 0.5, -len * 0.12);
   chassis.castShadow = true;
   chassis.receiveShadow = true;
   g.add(chassis);
 
-  // Flat runnable roof / hay load surface
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.14, len * 0.92), accentMat);
-  roof.position.set(0, topY - 0.07, 0);
+  // Flat runnable roof / hay load surface cleanly stacked on top of chassis [topY - roofH, topY]
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, roofH, len * 0.92), accentMat);
+  roof.position.set(0, topY - roofH * 0.5, 0);
   roof.receiveShadow = true;
   g.add(roof);
 
   // Front cab facing +Z (toward approaching player)
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, topY * 0.62, len * 0.28), bodyMat);
-  cab.position.set(0, 0.55 + topY * 0.31, len * 0.36);
+  const cabH = Math.min(topY * 0.62, topY - 0.55 - roofH - 0.02);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, cabH, len * 0.28), bodyMat);
+  cab.position.set(0, 0.55 + cabH * 0.5, len * 0.36);
   cab.castShadow = true;
   g.add(cab);
 
-  // Windshield
-  const wind = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.55, 0.12), glassMat);
-  wind.position.set(0, topY * 0.72, len * 0.5 - 0.02);
+  // Windshield cleanly offset in front of cab (zero coplanar overlap)
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.55, 0.08), glassMat);
+  wind.position.set(0, 0.55 + cabH * 0.62, len * 0.5 + 0.02);
   g.add(wind);
 
   // Glowing headlights

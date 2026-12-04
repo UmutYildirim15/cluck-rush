@@ -1342,3 +1342,32 @@ body,
   text-align: center;
   justify-content: center;
 }
+
+/* V5-A3 Collapsible Backup Section */
+.backup-details {
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.backup-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 4px 0;
+}
+
+.backup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.backup-hint {
+  font-size: 0.78rem;
+  opacity: 0.8;
+  line-height: 1.3;
+}

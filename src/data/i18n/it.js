@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Per arrivare dall altro lato!',
   'easter.diddle': 'La mucca ha saltato la luna!',
   'easter.rubber': 'SQUEAK! Pollo di gomma!',
+  'settings.backup_title': 'Backup',
+  'settings.backup_download': 'Scarica file di backup',
+  'settings.backup_download_hint':
+    'Salva una copia dei progressi per spostarli su un altro browser o dispositivo.',
+  'settings.backup_restore': 'Ripristina da file di backup',
+  'settings.backup_restore_hint':
+    'Carica un backup precedente. Una copia di sicurezza attuale viene conservata.',
+  'settings.backup_confirm': 'Ripristinare questo file di backup?',
 };

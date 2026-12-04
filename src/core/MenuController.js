@@ -188,9 +188,22 @@ export class MenuController {
       },
     });
 
+    const handleEggDone = () => {
+      this.router.pop();
+      if (g.state.is(GameState.GAMEOVER)) {
+        if (this._lastGameOverSummary) {
+          this.gameOverUI.showSummary({ ...this._lastGameOverSummary, mysteryEggs: 0 });
+        } else {
+          g.enterMenu();
+        }
+      } else if (this.router.depth === 0) {
+        this.showMainMenu();
+      }
+    };
     this.eggOpeningUI = new MysteryEggOpening(g.uiRoot, g.i18n, {
       onSave: () => g.storage.save(),
-      onClose: () => this.router.pop(),
+      onDone: handleEggDone,
+      onClose: handleEggDone,
     });
 
     this.shop = new Shop(g.uiRoot, g.i18n, {

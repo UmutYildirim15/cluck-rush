@@ -243,7 +243,7 @@ export class RunController {
     if (newlyUnlocked.length > 0) g.storage.save();
 
     g.state.transition(GameState.GAMEOVER);
-    g.menuCtrl.gameOverUI.showSummary({
+    const summaryPayload = {
       score: g.score.displayScore,
       bestScore: g.storage.data.stats.bestScore,
       distance: g.score.distance,
@@ -255,7 +255,9 @@ export class RunController {
       isNewRecord,
       qualifiesTop10: qualifies,
       profileName: g.storage.data.profile.name,
-    });
+    };
+    g.menuCtrl._lastGameOverSummary = summaryPayload;
+    g.menuCtrl.gameOverUI.showSummary(summaryPayload);
   }
 
   _checkCollisions(prevX, prevZ) {

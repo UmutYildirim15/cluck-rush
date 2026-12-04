@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Para llegar al otro lado!',
   'easter.diddle': 'La vaca salto sobre la luna!',
   'easter.rubber': 'CUIK! Pollo de goma!',
+  'settings.backup_title': 'Copia de seguridad',
+  'settings.backup_download': 'Descargar archivo de respaldo',
+  'settings.backup_download_hint':
+    'Guarda una copia de tu progreso para moverlo a otro navegador o dispositivo.',
+  'settings.backup_restore': 'Restaurar desde archivo',
+  'settings.backup_restore_hint':
+    'Carga un respaldo anterior. Se conserva una copia de tu partida actual.',
+  'settings.backup_confirm': 'Restaurar este archivo de respaldo?',
 };

@@ -197,4 +197,12 @@ export default {
   'easter.joke_a': 'Karşı tarafa geçmek için!',
   'easter.diddle': 'İnek ayın üstünden atladı!',
   'easter.rubber': 'VİYK! Lastik Civciv!',
+  'settings.backup_title': 'Yedekleme',
+  'settings.backup_download': 'Yedek dosyasını indir',
+  'settings.backup_download_hint':
+    'İlerlemenizi başka bir tarayıcıya veya cihaza taşımak için dosya olarak kaydedin.',
+  'settings.backup_restore': 'Yedek dosyasından geri yükle',
+  'settings.backup_restore_hint':
+    'Daha önce indirilen yedeği yükler. Mevcut kaydınızın bir kopyası saklanır.',
+  'settings.backup_confirm': 'Bu yedek dosyası geri yüklensin mi?',
 };

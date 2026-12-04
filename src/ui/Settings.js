@@ -143,11 +143,6 @@ export class Settings {
         this.cb.onChange({ leftHanded: v })
       )
     );
-    card.appendChild(
-      this._toggleRow(this.i18n.t('settings.silly_mode'), settings.sillyMode !== false, (v) =>
-        this.cb.onChange({ sillyMode: v })
-      )
-    );
 
     // UI Scale slider (85%..120%)
     const scaleRow = document.createElement('div');
@@ -165,19 +160,37 @@ export class Settings {
     scaleRow.append(scaleLbl, scaleInput);
     card.appendChild(scaleRow);
 
-    // Save Export / Import row
-    const saveRow = document.createElement('div');
-    saveRow.className = 'setting-row';
-    const exportBtn = document.createElement('button');
-    exportBtn.className = 'btn btn-sm btn-secondary';
-    exportBtn.textContent = this.i18n.t('settings.export_save');
-    exportBtn.addEventListener('click', () => {
+    // V5-A3: Collapsible Backup section (collapsed by default)
+    const details = document.createElement('details');
+    details.className = 'backup-details';
+    const sum = document.createElement('summary');
+    sum.textContent = this.i18n.t('settings.backup_title');
+    details.appendChild(sum);
+
+    const backupBody = document.createElement('div');
+    backupBody.className = 'backup-body';
+
+    const dlBtn = document.createElement('button');
+    dlBtn.className = 'btn btn-sm btn-secondary';
+    dlBtn.textContent = this.i18n.t('settings.backup_download');
+    dlBtn.addEventListener('click', () => {
       if (this.cb.onExportSave) this.cb.onExportSave();
     });
-    const importBtn = document.createElement('button');
-    importBtn.className = 'btn btn-sm btn-secondary';
-    importBtn.textContent = this.i18n.t('settings.import_save');
-    importBtn.addEventListener('click', () => {
+    const dlHint = document.createElement('small');
+    dlHint.className = 'backup-hint';
+    dlHint.textContent = this.i18n.t('settings.backup_download_hint');
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'btn btn-sm btn-secondary';
+    upBtn.textContent = this.i18n.t('settings.backup_restore');
+    const upHint = document.createElement('small');
+    upHint.className = 'backup-hint';
+    upHint.textContent = this.i18n.t('settings.backup_restore_hint');
+
+    const statusMsg = document.createElement('small');
+    statusMsg.className = 'backup-hint';
+
+    upBtn.addEventListener('click', () => {
       const fileInput = document.createElement('input');
       fileInput.type = 'file';
       fileInput.accept = 'application/json,.json';
@@ -186,15 +199,32 @@ export class Settings {
         if (!f || !this.cb.onImportSave) return;
         const reader = new FileReader();
         reader.onload = () => {
-          const ok = this.cb.onImportSave(String(reader.result || ''));
-          importBtn.textContent = this.i18n.t(ok ? 'settings.import_ok' : 'settings.import_err');
+          const text = String(reader.result || '');
+          try {
+            const parsed = JSON.parse(text);
+            const payload = parsed?.data || parsed;
+            const pName = payload?.profile?.name || this.i18n.t('leaderboard.player_default');
+            const pBest = payload?.stats?.bestScore ?? 0;
+            const pEggs = payload?.wallet?.goldenEggs ?? 0;
+            const pDate = (parsed?.updatedAt || new Date().toISOString()).slice(0, 10);
+            const confirmed = window.confirm(
+              `${this.i18n.t('settings.backup_confirm')}\n${pName} | Best: ${pBest} | Eggs: ${pEggs} | ${pDate}`
+            );
+            if (!confirmed) return;
+            const ok = this.cb.onImportSave(text);
+            statusMsg.textContent = this.i18n.t(ok ? 'settings.import_ok' : 'settings.import_err');
+          } catch {
+            statusMsg.textContent = this.i18n.t('settings.import_err');
+          }
         };
         reader.readAsText(f);
       });
       fileInput.click();
     });
-    saveRow.append(exportBtn, importBtn);
-    card.appendChild(saveRow);
+
+    backupBody.append(dlBtn, dlHint, upBtn, upHint, statusMsg);
+    details.appendChild(backupBody);
+    card.appendChild(details);
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn-primary';
